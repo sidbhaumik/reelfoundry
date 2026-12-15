@@ -1,0 +1,13 @@
+# Install once: brew install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.0   # run `pre-commit autoupdate` for the latest
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: no-private-studio
+        name: block files from my_studio/
+        entry: "Files from my_studio/ must never be committed"
+        language: fail
+        files: ^my_studio/

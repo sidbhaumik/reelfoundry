@@ -1,0 +1,89 @@
+# CLAUDE.md — Story-to-Reel Agent Pipeline
+
+## What this project is
+A multi-agent pipeline that turns a rough story brief into a finished Instagram reel
+(9:16, 1080×1920). A story moves through stage folders under `studio/`, one agent per stage,
+with human approval gates. Full spec: `docs/SPEC.md`. Build order: `docs/BUILD_PLAN.md`.
+
+```
+studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: templates/brief_template.md)
+  Agent 1 Story Director (Claude)    → studio/01_polished_storyboard/<story>/storyboard.md + shots.json
+  ✋ GATE 1: user approves storyboard
+  Agent 2 Art Director (Gemini image)→ studio/02_shots/<story>/characters/*.png  (or reuse studio/characters/)
+  ✋ GATE 2: user approves character sheets
+                                     → studio/02_shots/<story>/shot_XX.png
+  Agent 3 Animator (Gemini Omni Flash, image+refs→video, native audio: dialogue/VO + SFX)
+                                     → studio/02_shots/<story>/clips/shot_XX.mp4
+  Agent 4 Editor (Claude EDL → FFmpeg; music, captions, loudness; ElevenLabs optional)
+                                     → studio/03_review/<story>/reel_vN.mp4
+  ✋ GATE 3: approve → studio/04_final_cut/<story>/   |   reject + notes → redo affected shots only
+```
+
+## Stack
+- Python 3.11+, `uv` (`uv sync`, `uv run ...`)
+- Claude Agent SDK (`claude-agent-sdk`) for Agents 1 and 4
+- `google-genai` SDK for Gemini image (latest Nano Banana) and video (Gemini Omni Flash by
+  default, Veo as alternate). **All model IDs live in `config/pipeline.yaml`** — never hardcode them
+- Audio: **native video-model audio by default** (dialogue, narration, SFX generated with each clip).
+  `elevenlabs` is an optional extra (`uv sync --extra elevenlabs`), used only when
+  `audio.mode` is `elevenlabs` or `hybrid` in `config/pipeline.yaml`
+- FFmpeg (system binary) for all rendering — called via `subprocess`, never re-implemented
+- `pydantic` models, `pyyaml` config, `typer` CLI, `watchdog` for folder watching
+- `pytest`, `ruff`
+
+## Layout
+- `src/reelforge/models.py` — Stage, Brief, Shot, SpokenLine, Storyboard, StoryState (pydantic)
+- `src/reelforge/brief.py` — parses brief.md · `planning.py` — shot durations + storyboard rules
+- `src/reelforge/studio.py` — folder layout + state persistence (`studio/_state/<story>.json`)
+- `src/reelforge/budget.py` — budget guard (call before every paid request)
+- `src/reelforge/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
+  Animator, Editor) · `agents/fake.py` — dry-run agents. Real agents go in new modules
+  (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`) and are wired in
+  `cli.real_agents()`
+- `src/reelforge/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni + Veo behind one interface), `ffmpeg.py`,
+  `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
+- `src/reelforge/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
+- `src/reelforge/cli.py` — `reel run`, `reel status`, `reel approve`, `reel reject`
+- `config/pipeline.yaml` — models, budgets, reel defaults
+- `studio/` — the stage folders (user-visible). `studio/characters/` = reusable character library.
+
+## Non-negotiable rules
+1. **One `state.json` per story** (in its current stage folder) is the source of truth:
+   stage, approvals, per-shot status, retries, cost log. Every agent reads and updates it.
+2. **Never pass a gate without an explicit approval** recorded by `reel approve`. No agent
+   may approve on the user's behalf.
+3. **Budget guard.** Before any paid call, estimate cost; refuse if the story would exceed
+   `budget_usd` in config. Log actual cost per call in `state.json`.
+4. **Cache by content hash.** Same prompt + refs + params → reuse the existing file. Never pay twice.
+5. **Character consistency:** every shot image call AND every video call includes the approved
+   character sheet(s) and `style_guide.md` as references (Omni accepts up to 5 reference images).
+6. **LLM decides, code renders.** The Editor writes an Edit Decision List (JSON); FFmpeg
+   renders it deterministically. No LLM-generated shell commands.
+7. **Secrets only in `.env`** (GEMINI_API_KEY, ANTHROPIC_API_KEY; ELEVENLABS_API_KEY only if
+   that mode is used). Never print or commit them.
+8. **Tests never call paid APIs.** Providers are mocked; a `--dry-run` mode uses placeholder images/clips.
+9. **Music only from `assets/music/`** (user-supplied, licensed). Never download music, and
+   always tell the video model "no music" — per-clip music clashes at every cut.
+10. **Audio lives in the storyboard.** Every spoken line is written verbatim in `shots.json`
+   with speaker, delivery and the character's voice description; video prompts are built
+   from those fields only, so audio is reproducible and reviewable at Gate 1.
+
+## Public repo hygiene
+- This repo is public-ready. `studio/` holds ONLY the fictional sample (Brutus & Pickles).
+- The owner's real characters, briefs and media live in `my_studio/` (git-ignored, selected
+  via `REEL_STUDIO` in `.env`). Never copy anything from `my_studio/` into `studio/`, tests,
+  docs or commit messages, and never quote it in code comments.
+- Tests use only the sample studio and inline fixtures.
+
+## Commands
+- `uv run pytest -q`
+- `uv run ruff check . --fix && uv run ruff format .`
+- `uv run reel run bulldog-vs-cat --dry-run`
+- `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
+
+## Working style
+- Before coding a phase, propose a plan in 3–6 bullets and wait for approval.
+- Build each provider behind an interface with a fake implementation first.
+- After each phase: tests + lint pass, update the Status table in `docs/BUILD_PLAN.md`.
+- Look up current SDK docs (google-genai, Gemini Omni, Veo, ElevenLabs, Claude Agent SDK) before coding
+  against them — model names and parameters change often.

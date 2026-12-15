@@ -1,0 +1,52 @@
+"""Agent interfaces. Real agents (Phases 2–6) implement these same protocols."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from reelforge.config import Config
+from reelforge.models import StoryState
+from reelforge.studio import StoryPaths
+
+
+@dataclass
+class StepContext:
+    paths: StoryPaths
+    state: StoryState
+    config: Config
+
+
+class StoryDirector(Protocol):
+    def run(self, ctx: StepContext) -> bool:
+        """Write storyboard.md + shots.json. Return False (and write questions.md) if the
+        brief needs more input."""
+
+
+class CharacterArtist(Protocol):
+    def run(self, ctx: StepContext) -> bool:
+        """Ensure a sheet for each character. Return True if any NEW sheet needs approval."""
+
+
+class ShotArtist(Protocol):
+    def run(self, ctx: StepContext, shot_ids: list[str]) -> None:
+        """Generate keyframes for the given shots into paths.shots/shot_XX.png."""
+
+
+class Animator(Protocol):
+    def run(self, ctx: StepContext, shot_ids: list[str]) -> None:
+        """Generate clips for the given shots into paths.clips/shot_XX.mp4."""
+
+
+class Editor(Protocol):
+    def run(self, ctx: StepContext, version: int) -> None:
+        """Render paths.review/reel_v{version}.mp4 from clips + storyboard."""
+
+
+@dataclass
+class AgentSet:
+    story_director: StoryDirector
+    character_artist: CharacterArtist
+    shot_artist: ShotArtist
+    animator: Animator
+    editor: Editor

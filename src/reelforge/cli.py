@@ -1,0 +1,160 @@
+"""`reel` command-line interface."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from dotenv import load_dotenv
+
+from reelforge.agents import AgentSet, fake_agents
+from reelforge.agents.story_director import StoryDirectorError
+from reelforge.budget import BudgetExceeded
+from reelforge.config import load_config
+from reelforge.models import GATES, Stage
+from reelforge.orchestrator import Orchestrator, PipelineError
+from reelforge.studio import Studio
+
+load_dotenv()  # API keys from .env (never printed)
+
+app = typer.Typer(help="ReelForge: story brief → Instagram reel", no_args_is_help=True)
+
+AGENT_ERRORS = (PipelineError, StoryDirectorError, BudgetExceeded)
+
+StudioOpt = Annotated[
+    Path,
+    typer.Option(
+        "--studio",
+        envvar="REEL_STUDIO",
+        help="Studio folder (default: $REEL_STUDIO from .env, else ./studio)",
+    ),
+]
+ConfigOpt = Annotated[Path, typer.Option("--config", help="Pipeline config")]
+
+NEXT_STEP = {
+    Stage.NEEDS_INPUT: "complete brief.md (see questions.md), then `reel run`",
+    Stage.STORYBOARD_READY: (
+        "review 01_polished_storyboard/<story>/storyboard.md → `reel approve` / `reel reject`"
+    ),
+    Stage.CHARACTERS_READY: "review 02_shots/<story>/characters/ → `reel approve` / `reel reject`",
+    Stage.IN_REVIEW: "watch 03_review/<story>/reel_vN.mp4 → `reel approve` / `reel reject --notes`",
+    Stage.FINAL: "done — see 04_final_cut/<story>/",
+}
+
+
+def real_agents() -> AgentSet:
+    """Real agents built so far; later stages stop with a 'not built yet' error."""
+    from reelforge.agents.not_built import NotBuiltAgent
+    from reelforge.agents.story_director import StoryDirector
+
+    return AgentSet(
+        story_director=StoryDirector(),
+        character_artist=NotBuiltAgent("Art Director (character sheets)", 3),
+        shot_artist=NotBuiltAgent("Art Director (keyframes)", 4),
+        animator=NotBuiltAgent("Animator", 5),
+        editor=NotBuiltAgent("Editor", 6),
+    )
+
+
+def _orch(studio: Path, config: Path, dry_run: bool) -> Orchestrator:
+    agents = fake_agents() if dry_run else real_agents()
+    return Orchestrator(Studio(studio), load_config(config), agents)
+
+
+def _report(state) -> None:
+    typer.echo(
+        f"{state.story}: {state.stage.value}  (reel v{state.reel_version}, "
+        f"${state.cost_usd:.2f} spent{', dry run' if state.dry_run else ''})"
+    )
+    if state.stage in NEXT_STEP:
+        typer.echo(f"  next: {NEXT_STEP[state.stage].replace('<story>', state.story)}")
+
+
+@app.command()
+def new(name: str, studio: StudioOpt = Path("studio")) -> None:
+    """Create a new story brief from the template."""
+    dest = studio / "00_draft_storyboard" / name / "brief.md"
+    if dest.exists():
+        raise typer.BadParameter(f"{dest} already exists")
+    dest.parent.mkdir(parents=True)
+    shutil.copy(Path("templates/brief_template.md"), dest)
+    typer.echo(f"Created {dest} — fill it in, then `reel run {name} --dry-run`")
+
+
+@app.command()
+def run(
+    story: str,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Free placeholder agents")] = False,
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+) -> None:
+    """Advance a story until the next approval gate."""
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    existing = s.load(name)
+    use_dry = dry_run or (existing.stage != Stage.DRAFT and existing.dry_run)
+    try:
+        _report(_orch(studio, config, use_dry).run(name, dry_run=use_dry))
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+
+
+@app.command()
+def approve(
+    story: str, studio: StudioOpt = Path("studio"), config: ConfigOpt = Path("config/pipeline.yaml")
+) -> None:
+    """Approve the gate a story is waiting at, then continue."""
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    try:
+        _report(_orch(studio, config, s.load(name).dry_run).approve(name))
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+
+
+@app.command()
+def reject(
+    story: str,
+    notes: Annotated[str, typer.Option("--notes", "-n")],
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+) -> None:
+    """Reject at the current gate with notes; affected work is redone."""
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    try:
+        _report(_orch(studio, config, s.load(name).dry_run).reject(name, notes))
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+
+
+@app.command()
+def status(
+    story: Annotated[str | None, typer.Argument()] = None, studio: StudioOpt = Path("studio")
+) -> None:
+    """Show where each story is."""
+    s = Studio(studio)
+    if story:
+        st = s.load(s.resolve_story(story))
+        _report(st)
+        for line in st.history[-8:]:
+            typer.echo(f"    {line}")
+        return
+    states = {st.story: st for st in s.all_states()}
+    for name in sorted(set(states) | set(s.drafts())):
+        st = states.get(name)
+        if st:
+            flag = (
+                "  ⏸ waiting for you" if st.stage in GATES or st.stage == Stage.NEEDS_INPUT else ""
+            )
+            typer.echo(
+                f"{name:30} {st.stage.value:20} v{st.reel_version}  ${st.cost_usd:.2f}{flag}"
+            )
+        else:
+            typer.echo(f"{name:30} {'NOT STARTED':20}")
+
+
+if __name__ == "__main__":
+    app()

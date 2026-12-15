@@ -1,0 +1,55 @@
+# Pipeline configuration. Model names change often — verify against current docs in Phase 3/5.
+
+reel:
+  width: 1080
+  height: 1920
+  fps: 30
+  max_length_sec: 90
+  default_clip_sec: 10         # storyboard plans shots around this
+  min_clip_sec: 3
+  max_clip_sec: 15             # Omni 1.2 Flash allows 3–15s; set 10 for Omni 1.1
+
+budget:
+  budget_usd: 15               # hard stop per story
+  warn_at_pct: 70
+
+models:
+  story_director: claude-sonnet-5-5
+  editor: claude-sonnet-5-5
+  # Image model is config-only: swap in the newest Nano Banana model ID here, no code change.
+  # Verify the exact ID in the Gemini API docs (Phase 3).
+  image: gemini-3.1-flash-image        # Nano Banana 2 — replace with Nano Banana 3 ID
+  image_premium: gemini-3-pro-image    # Nano Banana Pro, optional for hero shots
+  video_provider: omni                 # omni | veo
+  video: gemini-omni-1.2-flash         # confirm exact ID in Phase 5
+  video_alt: veo-3.1-fast              # fallback provider
+
+story_director:
+  est_cost_usd: 0.25           # budget-guard estimate per Claude call (actual cost is logged)
+  max_turns: 4                 # structured output may take an extra internal turn
+
+images:
+  variants_per_shot: 2
+
+video:
+  max_retries: 2
+  dialogue_variants: 2         # extra takes for shots with spoken lines (voice consistency)
+  fallback: ken_burns
+
+audio:
+  mode: native                 # native | elevenlabs | hybrid
+  # native: the video model generates dialogue/narration + SFX per clip (no music)
+  # elevenlabs: silent/ambience clips, all speech from ElevenLabs
+  # hybrid:     video model for on-screen dialogue + SFX, ElevenLabs narrator across cuts
+  loudness_lufs: -14
+  words_per_sec_max: 2.5
+  edge_padding_sec: 0.5
+
+elevenlabs:                    # only used in elevenlabs / hybrid modes
+  voices:                      # ElevenLabs voice IDs
+    narrator: ""
+    Brutus: ""
+
+music:
+  library_dir: assets/music    # put licensed / royalty-free tracks here
+  duck_db: -12

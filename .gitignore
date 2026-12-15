@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.cache/
+# generated media (keep briefs, storyboards and character descriptions in git)
+studio/02_shots/
+studio/03_review/
+studio/04_final_cut/
+studio/characters/**/*.png
+assets/music/
+studio/_state/
+studio/_archive/
+
+# private studio (real characters, briefs, reels) — never commit
+my_studio/
+.DS_Store

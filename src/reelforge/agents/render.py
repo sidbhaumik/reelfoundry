@@ -1,0 +1,77 @@
+"""Human-readable storyboard.md, shared by the real and fake Story Directors."""
+
+from __future__ import annotations
+
+from reelforge.models import Shot, Storyboard
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def _script(s: Shot) -> str:
+    parts = [
+        f"**{ln.speaker}**{' (VO)' if ln.narrator else ''}: “{ln.text}”"
+        + (f" _({ln.delivery})_" if ln.delivery else "")
+        for ln in s.lines
+    ]
+    if s.caption:
+        parts.append(f"Caption: “{s.caption}”")
+    return "<br>".join(parts) or "—"
+
+
+def _sound(s: Shot) -> str:
+    bits = list(s.sfx)
+    if s.ambience:
+        bits.append(f"amb: {s.ambience}")
+    return ", ".join(bits) or "—"
+
+
+def storyboard_markdown(
+    sb: Storyboard, questions: list[str] | None = None, note: str | None = None
+) -> str:
+    out = [
+        f"# {sb.title}",
+        "",
+        f"**Logline:** {sb.logline}",
+        "",
+        f"**Length:** {sb.total_sec}s · {len(sb.shots)} shots",
+        "",
+    ]
+    if sb.beats:
+        out += ["## Beat sheet", ""]
+        out += [f"{i}. {b}" for i, b in enumerate(sb.beats, start=1)]
+        out.append("")
+    out += [
+        "## Shots",
+        "",
+        "| Shot | Dur | Characters | Action | Camera | Script | Sound |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for s in sb.shots:
+        row = [
+            s.id,
+            f"{s.duration_sec}s",
+            ", ".join(s.characters),
+            s.action,
+            s.camera,
+            _script(s),
+            _sound(s),
+        ]
+        out.append("| " + " | ".join(_cell(c) for c in row) + " |")
+    out.append("")
+    if questions:
+        out += ["## Open questions", ""]
+        out += [f"- {q}" for q in questions]
+        out.append("")
+    if note:
+        out += [note, ""]
+    return "\n".join(out)
+
+
+def brief_questions_markdown(problems: list[str]) -> str:
+    return (
+        "# Please complete the brief\n\nMissing or invalid:\n"
+        + "".join(f"- {x}\n" for x in problems)
+        + "\nEdit brief.md, then run `reel run` again.\n"
+    )

@@ -1,0 +1,92 @@
+# Build Plan — one phase per Claude Code session
+
+Start `claude` in this folder and run `/next-phase` (or paste the prompt). Approve the plan
+before code is written. Commit after each phase.
+
+### Phase 0 — Setup (≈20 min)
+> Read CLAUDE.md and docs/SPEC.md. Set up the uv project from pyproject.toml, create the
+> package layout, ruff + pytest config, a smoke test, and git init. Check that ffmpeg is
+> installed and tell me how to install it if not. Plan first.
+
+### Phase 1 — Models, state and orchestrator skeleton (≈1 hr)
+> Implement the pydantic models from SPEC.md, state.json read/write, and an orchestrator
+> that moves a story folder through stages using FAKE agents (placeholder files). Add the
+> CLI: `reel run`, `reel status`, `reel approve`, `reel reject`. Test that gates block
+> progress until approved and that a story folder moves between stage folders correctly.
+
+**Why first:** you get the whole pipeline running end-to-end for $0 before any AI is added.
+
+### Phase 2 — Agent 1: Story Director (≈1–1.5 hrs)
+> Build the real Story Director in `src/reelforge/agents/story_director.py`, implementing the
+> `StoryDirector` protocol in `agents/base.py` (same contract as `FakeStoryDirector`).
+> Look up the current Claude Agent SDK docs first. Requirements:
+> - Reuse `parse_brief()`; if it reports problems, write questions.md and return False —
+>   no LLM call. Also ask the model to flag ambiguities and write them to questions.md.
+> - Inputs to the model: the brief, each character's `description.md` (Look + Voice) and
+>   `studio/characters/style_guide.md`, the shot durations from `plan_durations()`, and
+>   `feedback.md` from the storyboard folder if a previous version was rejected at Gate 1.
+> - Output: structured JSON validated against `Storyboard` (pydantic). Voice text in each
+>   SpokenLine is copied verbatim from the character's Voice section. Every shot lists SFX +
+>   ambience and its motion_prompt ends with "no background music".
+> - Run `check_storyboard()` on the result; if it fails, send the errors back to the model
+>   for one repair attempt, then fail loudly.
+> - Write shots.json and a readable storyboard.md (logline, beat sheet, shot table with
+>   script column) — reuse the fake's markdown layout.
+> - Record token cost in state via `state.add_cost()` and call `check_budget()` first.
+> - Wiring: add `--agents real|fake` per stage, or simplest: in `cli.real_agents()` use the
+>   real StoryDirector and fake agents for the rest, clearly labelled, until later phases land.
+> - Tests: mock the model call (no network in tests); cover valid output, repair loop,
+>   feedback.md being included, and the incomplete-brief path.
+> Then run it for real on the sample story `bulldog-vs-cat` and show me storyboard.md.
+
+**Useful immediately:** even before images work, this gives you storyboards for your reels.
+
+### Phase 3 — Agent 2a: Character sheets + style guide (≈1 hr)
+> Implement the Gemini image provider (look up the current google-genai docs and the
+> newest Nano Banana model ID first; put it in config, never in code). Generate a character sheet per character unless one exists in
+> studio/characters/. Add content-hash caching and the budget guard. Then GATE 2.
+
+### Phase 4 — Agent 2b: Shot keyframes (≈1 hr)
+> Generate one 9:16 keyframe per shot, passing approved sheets + style_guide.md as
+> references. Generate N variants and pick the best with a Claude vision check; keep the
+> rest in variants/. Log cost per call.
+
+### Phase 5 — Agent 3: Animator (≈1 hr)
+> Implement a video provider interface with Gemini Omni Flash as default and Veo as
+> alternate (look up current docs: model ID, 9:16, 3–15s durations, reference images,
+> extending from a previous interaction, audio, polling). Pass the keyframe + character
+> sheets as references; chain same-scene shots for continuity. Build the video prompt
+> from the shot's visual + audio fields (dialogue in quotes, voice, delivery, SFX, "no
+> music"). Respect `audio.mode`. Retry ≤ 2 with softened prompt, then Ken Burns fallback
+> via FFmpeg. Run on ONE dialogue shot first to check cost, voice and lip-sync.
+
+### Phase 6 — Agent 4: Editor (≈1.5–2 hrs)
+> Claude writes edl.json; an FFmpeg renderer turns the EDL into reel_vN.mp4 (1080×1920,
+> 30fps): keep the clips' native audio, loudness-normalise, duck music under speech, burn in captions
+> from the storyboard lines, and output a contact sheet. Snapshot-test the FFmpeg command
+> builder (no rendering in unit tests). Add the optional ElevenLabs path (`elevenlabs` and
+> `hybrid` modes) behind a lazy import, only after the native-audio path works.
+
+### Phase 7 — Review loop (≈1 hr)
+> `reel reject --notes` → Claude maps notes to shots/stages → orchestrator re-runs only those
+> and renders reel_v(N+1). `reel approve` moves to 04_final_cut and writes a summary
+> (total cost, versions, time taken).
+
+### Phase 8 — Nice to have
+> Folder watcher (watchdog) so dropping a brief starts the run; Streamlit review page;
+> LTX as alternate video provider.
+
+---
+
+## Status
+| Phase | Status | Notes |
+|---|---|---|
+| 0 | done | uv project, ruff, pytest |
+| 1 | done | Orchestrator, state, CLI, fake agents; 20 tests; dry run renders a placeholder reel with ffmpeg |
+| 2 | done | Real Story Director (Claude Agent SDK, structured JSON); code enforces voices, durations, no-music, SFX; 1 repair; real mode stops after gate 1 until Phase 3; 27 tests |
+| 3 | not started | |
+| 4 | not started | |
+| 5 | not started | |
+| 6 | not started | |
+| 7 | not started | |
+| 8 | not started | |

@@ -1,0 +1,48 @@
+import shutil
+from pathlib import Path
+
+import pytest
+
+from reelforge.agents import fake_agents
+from reelforge.config import load_config
+from reelforge.orchestrator import Orchestrator
+from reelforge.studio import Studio
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_BRIEF = ROOT / "studio" / "00_draft_storyboard" / "bulldog-vs-cat" / "brief.md"
+
+
+@pytest.fixture(autouse=True)
+def no_ffmpeg(monkeypatch):
+    """Unit tests never shell out to ffmpeg (fast + deterministic)."""
+    monkeypatch.setattr("reelforge.agents.fake._ffmpeg", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def no_paid_calls(monkeypatch):
+    """Tests never call paid APIs: any real Claude call fails the test."""
+
+    def _blocked(*a, **k):
+        raise AssertionError("test tried to make a real Claude call — mock the llm")
+
+    monkeypatch.setattr("reelforge.agents.story_director.call_claude", _blocked)
+    monkeypatch.setattr("reelforge.agents.story_director._acall", _blocked)
+
+
+@pytest.fixture
+def studio(tmp_path) -> Studio:
+    root = tmp_path / "studio"
+    dest = root / "00_draft_storyboard" / "bulldog-vs-cat"
+    dest.mkdir(parents=True)
+    shutil.copy(SAMPLE_BRIEF, dest / "brief.md")
+    return Studio(root)
+
+
+@pytest.fixture
+def config():
+    return load_config(ROOT / "config" / "pipeline.yaml")
+
+
+@pytest.fixture
+def orch(studio, config) -> Orchestrator:
+    return Orchestrator(studio, config, fake_agents())
