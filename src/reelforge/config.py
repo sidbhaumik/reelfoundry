@@ -16,6 +16,9 @@ class ReelCfg(BaseModel):
     default_clip_sec: int = 10
     min_clip_sec: int = 3
     max_clip_sec: int = 15
+    quick_cut_min_sec: int = 3  # comedy / "quick cuts" briefs prefer shots in this range
+    quick_cut_max_sec: int = 5
+    hook_sec: float = 2.0  # the hook must land within this many seconds of shot 1
 
 
 class BudgetCfg(BaseModel):

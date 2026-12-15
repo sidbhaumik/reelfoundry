@@ -42,7 +42,7 @@ class FakeStoryDirector:
         if brief is None:
             (p.draft / "questions.md").write_text(brief_questions_markdown(problems))
             return False
-        durations = plan_durations(brief.length_sec, ctx.config)
+        durations = plan_durations(brief.length_sec, ctx.config, brief)
         names = [c.name for c in brief.characters]
         shots = []
         for i, dur in enumerate(durations, start=1):
@@ -66,6 +66,7 @@ class FakeStoryDirector:
                     sfx=[],
                     ambience=None,
                     caption=None,
+                    hook="(dry run) opening hook" if i == 1 else None,
                 )
             )
         sb = Storyboard(
@@ -74,7 +75,7 @@ class FakeStoryDirector:
             total_sec=brief.length_sec,
             shots=shots,
         )
-        errs = check_storyboard(sb, ctx.config)
+        errs = check_storyboard(sb, ctx.config, brief)
         if errs:
             raise ValueError("storyboard failed rules: " + "; ".join(errs))
         p.storyboard.mkdir(parents=True, exist_ok=True)

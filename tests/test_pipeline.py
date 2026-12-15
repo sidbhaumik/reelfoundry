@@ -12,7 +12,7 @@ def test_full_dry_run_with_all_gates(orch, studio):
     st = orch.run(STORY, dry_run=True)
     assert st.stage == Stage.STORYBOARD_READY
     assert (p.storyboard / "storyboard.md").exists() and p.shots_json.exists()
-    assert list(st.shots) == ["shot_01", "shot_02", "shot_03"]
+    assert list(st.shots) == [f"shot_{i:02d}" for i in range(1, 7)]  # slapstick → 6 × 4s
 
     # gate blocks: running again does nothing
     assert orch.run(STORY).stage == Stage.STORYBOARD_READY

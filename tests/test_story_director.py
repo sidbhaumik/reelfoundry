@@ -37,7 +37,7 @@ PICKLES_MD = """# Pickles
 """
 
 
-def _shot(i: int, dur: int = 8, **kw) -> dict:
+def _shot(i: int, dur: int = 4, **kw) -> dict:
     s = {
         "id": f"shot_{i:02d}",
         "duration_sec": dur,
@@ -58,7 +58,11 @@ def _shot(i: int, dur: int = 8, **kw) -> dict:
 
 
 def good_output() -> dict:
-    shots = [_shot(1), _shot(2), _shot(3, caption="Every. Single. Time.")]
+    # model-chosen rhythm: 6 shots, uneven durations, all 3–5s (slapstick brief), sum 24
+    durs = [3, 4, 5, 4, 3, 5]
+    shots = [_shot(i, d) for i, d in enumerate(durs, start=1)]
+    shots[0]["hook"] = "Brutus's eyes go huge at Pickles beside the treat jar."
+    shots[-1]["caption"] = "Every. Single. Time."
     shots[1]["lines"] = [
         {"speaker": "brutus", "text": "No no no!", "delivery": "panicked", "voice": "made up"}
     ]
@@ -110,11 +114,18 @@ def test_valid_output_writes_storyboard(ctx):
     assert len(llm.calls) == 1
     assert llm.calls[0]["model"] == ctx.config.models["story_director"]
     prompt = llm.calls[0]["prompt"]
-    assert "kitchen" in prompt and "Stylized 3D" in prompt and "[8, 8, 8]" in prompt
+    assert "kitchen" in prompt and "Stylized 3D" in prompt
+    assert "every shot 3-5s" in prompt and "quick cuts" in prompt
+    assert "Fallback suggestion only" in prompt and "[4, 4, 4, 4, 4, 4]" in prompt
+    assert "first 2s of shot_01" in prompt
     assert BRUTUS_VOICE.split(";")[0] in prompt
+    system = llm.calls[0]["system"]
+    assert "You choose the number of shots" in system and "EXACTLY the shot count" not in system
+    assert "One continuous camera setup per shot" in system and '"cut to"' in system
 
     sb = Storyboard.model_validate_json(ctx.paths.shots_json.read_text())
     assert sb.title == "The Great Kitchen Chase" and sb.total_sec == 24
+    assert [s.duration_sec for s in sb.shots] == [3, 4, 5, 4, 3, 5]  # model's choice kept
     line = sb.shots[1].lines[0]
     assert line.speaker == "Brutus"
     assert (
@@ -123,6 +134,7 @@ def test_valid_output_writes_storyboard(ctx):
     assert all(s.motion_prompt.lower().endswith(NO_MUSIC + ".") for s in sb.shots)
 
     md = (ctx.paths.storyboard / "storyboard.md").read_text()
+    assert "**Hook" in md and "eyes go huge" in md
     assert "## Beat sheet" in md and "No no no!" in md and "Every. Single. Time." in md
     assert "marble or wood" in (ctx.paths.storyboard / "questions.md").read_text()
     assert ctx.state.cost_usd == pytest.approx(0.05)
@@ -131,13 +143,20 @@ def test_valid_output_writes_storyboard(ctx):
 
 def test_repair_loop_fixes_rule_violations(ctx):
     bad = good_output()
-    bad["storyboard"]["shots"][0]["duration_sec"] = 10
-    bad["storyboard"]["shots"][2]["sfx"] = []
+    shots = bad["storyboard"]["shots"]
+    shots[0]["duration_sec"] = 10  # too long for quick cuts, and total is now 31s
+    shots[0]["hook"] = None
+    shots[1]["camera"] = "Wide on Brutus, then cut to a close-up of the paws"
+    shots[2]["sfx"] = []
     llm = FakeLLM(bad, good_output())
     assert StoryDirector(llm).run(ctx) is True
     assert len(llm.calls) == 2
     repair = llm.calls[1]["prompt"]
-    assert "must be exactly [8, 8, 8]" in repair and "shot_03: list at least one" in repair
+    assert "sum to 31s, expected 24s" in repair
+    assert "shot_01: duration 10s outside 3-5s (comedy / quick cuts)" in repair
+    assert "shot_01: hook is empty" in repair
+    assert "shot_02: camera has a cut" in repair and "one continuous camera setup" in repair
+    assert "shot_03: list at least one" in repair
     assert [c.item for c in ctx.state.cost_log] == ["storyboard", "storyboard repair"]
 
 

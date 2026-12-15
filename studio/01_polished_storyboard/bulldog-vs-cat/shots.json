@@ -1,0 +1,165 @@
+{
+  "title": "The Great Kitchen Chase",
+  "logline": "A heroic bulldog charges a smug cat but his paws can't grip the floor, and he ends up with a sock on his head while the cat steals his bed and treats.",
+  "total_sec": 24,
+  "beats": [
+    "Brutus bursts in, spots Pickles beside the treat jar, and his eyes bug out.",
+    "He charges, declaring 'Not on MY counter!'",
+    "His paws spin on the shiny floor and he goes nowhere.",
+    "He finally gets traction and rockets across the kitchen.",
+    "He skids into the laundry basket with a soft thump.",
+    "Sock on his head, he mumbles while Pickles calmly eats his treat in his dog bed, loopable."
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "duration_sec": 4,
+      "characters": [
+        "Brutus",
+        "Pickles"
+      ],
+      "setting": "Sunny stylized kitchen with shiny hardwood floor; Pickles on a wooden counter beside a large glass treat jar of bone-shaped treats, clearly visible",
+      "action": "Brutus skids into frame in the foreground, freezes, and his eyes bulge cartoon-huge as he sees Pickles beside the treat jar. Pickles slowly blinks, unbothered. Brutus's brow lowers into heroic fury.",
+      "camera": "Medium-wide, low angle from behind Brutus's shoulder, one slow push-in",
+      "mood": "Comic, tense, heroic",
+      "image_prompt": "Stylized 3D animated-feature look. Brutus, a large muscular white American Bulldog with a brindle patch over his left eye and a thick red collar with a round brass tag, in the foreground seen slightly from behind, head turned with enormous bulging eyes. In the background on a wooden counter sits Pickles, a small orange tabby with white chest and paws and smug half-closed eyes, next to a large glass treat jar full of bone-shaped treats, clearly visible and unbranded. Shiny hardwood floor, warm cinematic lighting, soft global illumination, shallow depth of field, vertical 9:16, subjects in the middle third, empty headroom top and bottom. No text.",
+      "motion_prompt": "Brutus skids into frame, freezes, eyes bulge with a comic quiver, brow lowers into determination; Pickles slowly blinks and gives a short smug mrrp. Slow push-in. Claws scratch on hardwood, a quick cartoon boing as his eyes pop. No background music.",
+      "lines": [],
+      "sfx": [
+        "Claws skidding on hardwood",
+        "Cartoon boing eye-pop",
+        "Short smug cat mrrp"
+      ],
+      "ambience": "Quiet sunny kitchen room tone with faint fridge hum",
+      "caption": null,
+      "hook": "Within the first 2 seconds Brutus skids in and his eyes pop out at the sight of smug Pickles beside the treat jar."
+    },
+    {
+      "id": "shot_02",
+      "duration_sec": 4,
+      "characters": [
+        "Brutus"
+      ],
+      "setting": "Same kitchen, hardwood floor, counter blurred behind",
+      "action": "Brutus charges straight toward camera, jowls flapping, shouting his line with heroic determination.",
+      "camera": "Low-angle front tracking shot, camera retreating ahead of him",
+      "mood": "Heroic, high-energy",
+      "image_prompt": "Stylized 3D animated-feature look. Brutus, a large white American Bulldog with a brindle patch over his left eye and a red collar with a round brass tag, charging toward camera from a low angle, mouth open mid-shout, jowls flying, fierce determined eyes. Shiny hardwood kitchen floor, blurred counter behind, warm cinematic lighting, vertical 9:16, subject in the middle third, headroom top and bottom. No text.",
+      "motion_prompt": "Brutus charges toward the camera, jowls flapping, shouting in a gravelly Southern drawl as the camera pulls back ahead of him. Pounding paws and claws on hardwood. No background music.",
+      "lines": [
+        {
+          "speaker": "Brutus",
+          "text": "Not on MY counter!",
+          "delivery": "Heroic, gravelly Southern drawl, loud, slightly out of breath",
+          "voice": "Gender / age feel: male, middle-aged; Accent: Southern US drawl; Pitch and pace: deep, slow, slightly out of breath; Texture: gravelly and earnest; Panicking vs. relaxed: rises in pitch and speeds up when panicking",
+          "start_sec": 0.5,
+          "narrator": false
+        }
+      ],
+      "sfx": [
+        "Pounding paws on hardwood",
+        "Claws scrabbling"
+      ],
+      "ambience": "Quiet kitchen room tone with faint fridge hum",
+      "caption": null,
+      "hook": null
+    },
+    {
+      "id": "shot_03",
+      "duration_sec": 4,
+      "characters": [
+        "Brutus"
+      ],
+      "setting": "Glossy hardwood floor, close to the ground",
+      "action": "Brutus's legs spin in blurry circles like a cartoon, going nowhere, dust puffs flying, while his face shifts from determination to wide-eyed panic.",
+      "camera": "Static low-angle side medium shot at floor level",
+      "mood": "Frantic, absurd",
+      "image_prompt": "Stylized 3D animated-feature look. Brutus, a large white American Bulldog with a brindle patch over his left eye and a red collar with a brass tag, leaning forward on glossy hardwood with legs blurred into spinning circles, wide panicked eyes, small dust puffs around his paws, soft floor reflections. Warm cinematic lighting, vertical 9:16, subject in the middle third, headroom top and bottom. No text.",
+      "motion_prompt": "Brutus's legs whirl in place like a cartoon, body straining forward but not moving, face shifting from determined to panicked, dust puffs popping. Rapid claws scrabbling on hardwood. No background music.",
+      "lines": [],
+      "sfx": [
+        "Rapid claws scrabbling on hardwood",
+        "Rising cartoon whirr"
+      ],
+      "ambience": "Quiet kitchen room tone with faint fridge hum",
+      "caption": null,
+      "hook": null
+    },
+    {
+      "id": "shot_04",
+      "duration_sec": 4,
+      "characters": [
+        "Brutus",
+        "Pickles"
+      ],
+      "setting": "Long kitchen floor; counter with Pickles and the treat jar in the far background",
+      "action": "Brutus still spinning in place, suddenly grips and rockets across the floor toward the laundry basket, ears flapping.",
+      "camera": "Wide side tracking shot following his motion",
+      "mood": "Escalating, zany",
+      "image_prompt": "Stylized 3D animated-feature look. Wide side view of Brutus, a large white American Bulldog with a brindle patch over his left eye and red collar with brass tag, bolting across a glossy hardwood kitchen floor, ears flapping, stretched speed pose. In the background Pickles sits on the counter beside the glass treat jar, unbothered. A wicker laundry basket sits ahead. Warm cinematic lighting, vertical 9:16, subjects in the middle third, headroom top and bottom. No text.",
+      "motion_prompt": "Brutus's paws spin, then suddenly catch grip and he zooms sideways across frame, camera tracking him, ears flapping. Claws scrabble then a rising slide-whistle and whoosh. No background music.",
+      "lines": [],
+      "sfx": [
+        "Claws scrabbling then catching",
+        "Rising slide-whistle",
+        "Whoosh"
+      ],
+      "ambience": "Quiet kitchen room tone with faint fridge hum",
+      "caption": null,
+      "hook": null
+    },
+    {
+      "id": "shot_05",
+      "duration_sec": 4,
+      "characters": [
+        "Brutus"
+      ],
+      "setting": "Kitchen floor beside a wicker laundry basket full of clothes",
+      "action": "Brutus skids sideways, overshoots, and crashes into the laundry basket; it tips and clothes and socks fly into the air.",
+      "camera": "Static wide shot from the side",
+      "mood": "Slapstick climax",
+      "image_prompt": "Stylized 3D animated-feature look. Brutus, a large white American Bulldog with a brindle patch over his left eye and red collar with brass tag, mid-skid crashing into a tipping wicker laundry basket, clothes and socks flying in the air, wide-eyed. Glossy hardwood floor, warm cinematic lighting, vertical 9:16, subject in the middle third, headroom top and bottom. No text.",
+      "motion_prompt": "Brutus skids sideways with a falling slide-whistle, hits the basket with a soft thump, clothes and socks burst into the air and flutter down. No background music.",
+      "lines": [],
+      "sfx": [
+        "Falling slide-whistle skid",
+        "Soft thump into laundry",
+        "Fabric flutter"
+      ],
+      "ambience": "Quiet kitchen room tone with faint fridge hum",
+      "caption": null,
+      "hook": null
+    },
+    {
+      "id": "shot_06",
+      "duration_sec": 4,
+      "characters": [
+        "Brutus",
+        "Pickles"
+      ],
+      "setting": "Kitchen beside the toppled basket; Pickles in Brutus's plush dog bed, treat jar visible on the counter behind",
+      "action": "Brutus sits in the laundry with a sock on his head, sheepish and muffled. In the foreground dog bed, Pickles calmly eats one of his treats with half-closed eyes and a slow blink, ready to loop back to the opening.",
+      "camera": "Static medium shot, Pickles' calm face prominent in the foreground, Brutus beside",
+      "mood": "Sheepish, smug payoff",
+      "image_prompt": "Stylized 3D animated-feature look. Pickles, a small orange tabby cat with white chest and paws and smug half-closed eyes, sits in a plush dog bed in the foreground calmly munching a bone-shaped treat, face clearly visible. Beside him Brutus, a large white American Bulldog with a brindle patch over his left eye and red collar with brass tag, sits in spilled laundry with a striped sock on his head, sheepish. Glass treat jar on the counter behind. Warm cinematic lighting, vertical 9:16, subjects in the middle third, headroom top and bottom. No text.",
+      "motion_prompt": "Brutus sits with a sock on his head and mumbles through it; Pickles crunches a treat, purrs softly, and gives a slow blink. Static camera. No background music.",
+      "lines": [
+        {
+          "speaker": "Brutus",
+          "text": "Mmf... that was my treat.",
+          "delivery": "Muffled from under the sock, sheepish, gravelly Southern drawl",
+          "voice": "Gender / age feel: male, middle-aged; Accent: Southern US drawl; Pitch and pace: deep, slow, slightly out of breath; Texture: gravelly and earnest; Panicking vs. relaxed: rises in pitch and speeds up when panicking",
+          "start_sec": 1.0,
+          "narrator": false
+        }
+      ],
+      "sfx": [
+        "Crunch of cat eating a treat",
+        "Soft purring"
+      ],
+      "ambience": "Quiet kitchen room tone with faint fridge hum",
+      "caption": null,
+      "hook": null
+    }
+  ]
+}

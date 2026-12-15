@@ -23,7 +23,8 @@ before code is written. Commit after each phase.
 > - Reuse `parse_brief()`; if it reports problems, write questions.md and return False —
 >   no LLM call. Also ask the model to flag ambiguities and write them to questions.md.
 > - Inputs to the model: the brief, each character's `description.md` (Look + Voice) and
->   `studio/characters/style_guide.md`, the shot durations from `plan_durations()`, and
+>   `studio/characters/style_guide.md`, min/max shot length (the model picks the shot count and
+>   durations; `plan_durations()` is only a fallback hint), and
 >   `feedback.md` from the storyboard folder if a previous version was rejected at Gate 1.
 > - Output: structured JSON validated against `Storyboard` (pydantic). Voice text in each
 >   SpokenLine is copied verbatim from the character's Voice section. Every shot lists SFX +
@@ -83,7 +84,7 @@ before code is written. Commit after each phase.
 |---|---|---|
 | 0 | done | uv project, ruff, pytest |
 | 1 | done | Orchestrator, state, CLI, fake agents; 20 tests; dry run renders a placeholder reel with ffmpeg |
-| 2 | done | Real Story Director (Claude Agent SDK, structured JSON); code enforces voices, durations, no-music, SFX; 1 repair; real mode stops after gate 1 until Phase 3; 27 tests |
+| 2 | done | Real Story Director (Claude Agent SDK, structured JSON); code enforces voices, no-music, SFX; 1 repair; real mode stops after gate 1 until Phase 3. Follow-up: model picks shot count + durations (plan_durations = fallback hint); check_storyboard enforces one camera setup per shot, 3–5s shots for comedy/quick cuts, shot_01 hook in first 2s; 47 tests |
 | 3 | not started | |
 | 4 | not started | |
 | 5 | not started | |

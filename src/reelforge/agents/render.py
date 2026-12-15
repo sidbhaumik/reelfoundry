@@ -38,6 +38,8 @@ def storyboard_markdown(
         f"**Length:** {sb.total_sec}s · {len(sb.shots)} shots",
         "",
     ]
+    if sb.shots and sb.shots[0].hook:
+        out += [f"**Hook (first seconds of {sb.shots[0].id}):** {sb.shots[0].hook}", ""]
     if sb.beats:
         out += ["## Beat sheet", ""]
         out += [f"{i}. {b}" for i, b in enumerate(sb.beats, start=1)]

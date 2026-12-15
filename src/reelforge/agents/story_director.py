@@ -1,7 +1,8 @@
 """Agent 1 — Story Director: brief.md → shots.json + storyboard.md, via Claude.
 
 The model writes the creative content as structured JSON; code then enforces the hard rules
-(verbatim character voices, "no background music", planned durations, check_storyboard).
+(verbatim character voices, "no background music", check_storyboard). The model chooses the
+shot count and durations; `plan_durations()` is only passed along as a fallback suggestion.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from reelforge.agents.render import brief_questions_markdown, storyboard_markdow
 from reelforge.brief import parse_brief
 from reelforge.budget import check_budget
 from reelforge.models import Brief, Storyboard
-from reelforge.planning import check_storyboard, plan_durations
+from reelforge.planning import check_storyboard, plan_durations, shot_range, wants_quick_cuts
 from reelforge.studio import write_json
 
 NO_MUSIC = "no background music"
@@ -150,7 +151,19 @@ You turn a story brief into a shot-by-shot storyboard that downstream agents use
 keyframe images (image_prompt) and short video clips with native audio (motion_prompt).
 
 Rules:
-- Use EXACTLY the shot count and per-shot durations you are given, in order, ids shot_01, shot_02...
+- You choose the number of shots and each shot's duration (whole seconds) within the given
+  min/max; durations must add up EXACTLY to the reel length. Ids shot_01, shot_02... in order.
+- One continuous camera setup per shot. A shot is a single uninterrupted take from one camera:
+  one framing, optionally with one camera move (push-in, pan, tracking). Never write "cut to",
+  "then cut", "quick cut", "whip pan to", "then back to", or a second framing ("..., then a
+  close-up") inside a shot. If the story needs another angle, make it the next shot. The video
+  model generates each shot as one clip, so an edit inside a shot cannot be rendered.
+- Comedy or "quick cuts" tone: prefer short punchy shots (the given quick-cut range, usually
+  3-5s); timing beats come from the cuts between shots.
+- The hook lands in the first 2 seconds of shot_01: open on the most arresting image or
+  action, with no slow establishing build-up. Fill shot_01's "hook" with one sentence saying
+  what the viewer sees/hears in those first seconds; if shot_01 has a spoken line, the first
+  one starts within that window. Leave "hook" null on every other shot.
 - Every shot: concrete setting, action, camera (framing + movement), mood; image_prompt is a
   standalone still-frame description (characters by name + their look, setting, lighting,
   composition with headroom for captions); motion_prompt describes movement and sound for the
@@ -173,12 +186,14 @@ def build_prompt(
     brief: Brief,
     chars: list[CharacterInfo],
     style_guide: str,
-    durations: list[int],
     ctx: StepContext,
     feedback: str | None,
     previous: str | None,
 ) -> str:
-    a = ctx.config.audio
+    a, r = ctx.config.audio, ctx.config.reel
+    lo, hi = shot_range(ctx.config, brief)
+    quick = wants_quick_cuts(brief) and (lo, hi) != (r.min_clip_sec, r.max_clip_sec)
+    suggestion = plan_durations(brief.length_sec, ctx.config, brief)
     parts = [
         "# Brief (brief.md)",
         _COMMENT.sub("", brief_text).strip(),
@@ -195,8 +210,12 @@ def build_prompt(
         "# Style guide",
         _COMMENT.sub("", style_guide).strip() or "(none)",
         "# Shot plan",
-        f"Title: {brief.title}. Total {brief.length_sec}s in {len(durations)} shots with "
-        f"durations (seconds, in order): {durations}.",
+        f"Title: {brief.title}. Total exactly {brief.length_sec}s. You choose the shot count and "
+        f"each duration: whole seconds, every shot {lo}-{hi}s"
+        + (" (comedy / quick cuts: keep shots short and punchy)." if quick else "."),
+        f"Fallback suggestion only (ignore it if the story wants a different rhythm): "
+        f"{suggestion}.",
+        f"Hook: lands within the first {r.hook_sec:g}s of shot_01.",
         f"Speech: start_sec ≥ {a.edge_padding_sec}s, end ≥ {a.edge_padding_sec}s before the cut, "
         f"at most {a.words_per_sec_max} words per second.",
     ]
@@ -242,7 +261,6 @@ class StoryDirector:
         est = float(sd_cfg.get("est_cost_usd", 0.25))
         max_turns = int(sd_cfg.get("max_turns", 4))
 
-        durations = plan_durations(brief.length_sec, cfg)
         chars = [load_character(p.library, c.name, c.role, c.look) for c in brief.characters]
         style = p.library / "style_guide.md"
         feedback_f = p.storyboard / "feedback.md"
@@ -254,7 +272,6 @@ class StoryDirector:
             brief,
             chars,
             style.read_text() if style.exists() else "",
-            durations,
             ctx,
             feedback,
             previous,
@@ -266,7 +283,7 @@ class StoryDirector:
             check_budget(ctx.state, est, cfg)
             res = self.llm(SYSTEM, prompt, schema, model, max_turns)
             ctx.state.add_cost("story_director", label, res.cost_usd)
-            out, errors = self._validate(res.data, brief, chars, durations, ctx)
+            out, errors = self._validate(res.data, brief, chars, ctx)
             if not errors:
                 break
             if attempt == 2:
@@ -306,7 +323,6 @@ class StoryDirector:
         data: dict | None,
         brief: Brief,
         chars: list[CharacterInfo],
-        durations: list[int],
         ctx: StepContext,
     ) -> tuple[DirectorOutput | None, list[str]]:
         if data is None:
@@ -321,9 +337,6 @@ class StoryDirector:
         voices = {c.name.lower(): c for c in chars}
         errors: list[str] = []
 
-        got = [s.duration_sec for s in sb.shots]
-        if got != durations:
-            errors.append(f"shot durations {got} must be exactly {durations}")
         for s in sb.shots:
             unknown = [n for n in s.characters if n.lower() not in voices]
             if unknown:
@@ -343,5 +356,5 @@ class StoryDirector:
                     ln.voice = c.voice  # verbatim from the library, never model-written
                 elif not ln.narrator:
                     errors.append(f"{s.id}: speaker {ln.speaker!r} is not a character")
-        errors += check_storyboard(sb, ctx.config)
+        errors += check_storyboard(sb, ctx.config, brief)
         return out, errors

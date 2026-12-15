@@ -86,6 +86,7 @@ class Shot(BaseModel):
     sfx: list[str] = []
     ambience: str | None = None
     caption: str | None = None
+    hook: str | None = None  # shot_01 only: what lands in the first seconds
 
     @field_validator("id")
     @classmethod

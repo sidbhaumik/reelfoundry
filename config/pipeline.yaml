@@ -5,9 +5,12 @@ reel:
   height: 1920
   fps: 30
   max_length_sec: 90
-  default_clip_sec: 10         # storyboard plans shots around this
+  default_clip_sec: 10         # fallback suggestion only; the Story Director picks shot lengths
   min_clip_sec: 3
   max_clip_sec: 15             # Omni 1.2 Flash allows 3–15s; set 10 for Omni 1.1
+  quick_cut_min_sec: 3         # comedy / "quick cuts" briefs: shots in this range
+  quick_cut_max_sec: 5
+  hook_sec: 2                  # the hook must land within the first N seconds of shot 1
 
 budget:
   budget_usd: 15               # hard stop per story
