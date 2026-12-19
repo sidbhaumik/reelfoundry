@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +52,15 @@ LLMCall = Callable[[str, str, dict, str, int], LLMResult]
 
 # ---------- Claude Agent SDK call ----------
 
+# The bundled Claude Code process prints this on every call when ANTHROPIC_API_KEY is set.
+# The pipeline never uses claude.ai connectors, so it is noise; anything else passes through.
+_QUIET = ("claude.ai connectors are disabled",)
+
+
+def forward_stderr(line: str) -> None:
+    if not any(q in line for q in _QUIET):
+        print(line.rstrip("\n"), file=sys.stderr)
+
 
 async def _acall(system: str, prompt: str, schema: dict, model: str, max_turns: int) -> LLMResult:
     from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
@@ -63,6 +73,7 @@ async def _acall(system: str, prompt: str, schema: dict, model: str, max_turns: 
         skills=[],
         max_turns=max_turns,
         output_format={"type": "json_schema", "schema": schema},
+        stderr=forward_stderr,
     )
     result: ResultMessage | None = None
     async for msg in query(prompt=prompt, options=opts):

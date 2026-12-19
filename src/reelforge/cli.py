@@ -48,14 +48,14 @@ NEXT_STEP = {
 
 def real_agents() -> AgentSet:
     """Real agents built so far; later stages stop with a 'not built yet' error."""
-    from reelforge.agents.art_director import ArtDirector
+    from reelforge.agents.art_director import ArtDirector, KeyframeArtist
     from reelforge.agents.not_built import NotBuiltAgent
     from reelforge.agents.story_director import StoryDirector
 
     return AgentSet(
         story_director=StoryDirector(),
         character_artist=ArtDirector(),
-        shot_artist=NotBuiltAgent("Art Director (keyframes)", 4),
+        shot_artist=KeyframeArtist(),
         animator=NotBuiltAgent("Animator", 5),
         editor=NotBuiltAgent("Editor", 6),
     )

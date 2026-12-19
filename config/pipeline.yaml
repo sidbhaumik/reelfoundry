@@ -19,6 +19,7 @@ budget:
 models:
   story_director: claude-sonnet-5-5
   editor: claude-sonnet-5-5
+  keyframe_judge: claude-sonnet-5-5    # looks at keyframe versions and picks the best
   # Image model is config-only: swap in a newer Nano Banana model ID here, no code change.
   image: gemini-nano-banana-3          # Nano Banana 3 (newest per Gemini API docs, 2026-12)
   image_premium: gemini-3-pro-image    # Nano Banana Pro, optional for hero shots
@@ -36,6 +37,10 @@ images:
   sheet_size: 2K               # 512 | 1K | 2K | 4K (uppercase K)
   cost_per_image_usd: 0.0504   # Nano Banana 3 @ 2K (standard tier) — budget guard + cost log
   max_character_refs: 4        # Nano Banana 3 accepts up to 4 character reference images
+  keyframe_size: 2K            # 9:16 shot keyframes (2K ≈ 1152×2048, enough for 1080×1920)
+  continuity_ref: true         # also send the previous shot's keyframe (same room, same light)
+  judge: true                  # Claude picks the best version (only when variants_per_shot > 1)
+  judge_est_cost_usd: 0.05     # budget-guard estimate per pick (actual cost is logged)
 
 video:
   max_retries: 2

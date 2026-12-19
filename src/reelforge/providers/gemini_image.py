@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+REQUEST_ATTEMPTS = 4  # original request + 3 retries on 5xx (never on 429, see below)
+REQUEST_TIMEOUT_MS = 180_000  # one image can take a minute; never wait forever
+
 
 class ImageGenError(RuntimeError):
     pass
@@ -37,8 +40,20 @@ def _make_client():
             "GEMINI_API_KEY is not set: add it to .env (get one at "
             "https://aistudio.google.com/apikey). No request was sent, nothing was charged."
         )
-    # v1beta: PNG output (response_format.mime_type) is not available on v1 (JPEG only)
-    return genai.Client(http_options={"api_version": "v1beta"})  # key from GEMINI_API_KEY
+    # v1beta: PNG output (response_format.mime_type) is not available on v1 (JPEG only).
+    # No SDK retry on 429: it honours Retry-After, which for a daily quota (e.g. a Free Tier
+    # key with an image limit of 0) means sleeping silently for hours. Fail fast instead.
+    return genai.Client(  # key from GEMINI_API_KEY
+        http_options={
+            "api_version": "v1beta",
+            "timeout": REQUEST_TIMEOUT_MS,
+            "retry_options": {
+                "attempts": REQUEST_ATTEMPTS,
+                "max_delay": 20,
+                "http_status_codes": [500, 502, 503, 504],
+            },
+        }
+    )
 
 
 def _mime(path: Path) -> str:
@@ -81,7 +96,16 @@ class GeminiImageProvider:
                 },
             )
         except Exception as e:  # SDK errors carry no secrets; keep the message short
-            raise ImageGenError(f"{self.model}: request failed: {type(e).__name__}: {e}") from e
+            hint = ""
+            if "429" in str(e) or "Free Tier" in str(e):
+                hint = (
+                    " — rate limit or quota. If it says 'Free Tier', enable billing for this "
+                    "key's project at https://aistudio.google.com (image models need a paid "
+                    "tier). Nothing was charged."
+                )
+            raise ImageGenError(
+                f"{self.model}: request failed: {type(e).__name__}: {e}{hint}"
+            ) from e
         img = getattr(interaction, "output_image", None)
         if img is None or not img.data:
             why = (getattr(interaction, "output_text", None) or "").strip()

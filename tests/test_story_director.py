@@ -197,7 +197,7 @@ def test_budget_guard_blocks_call(ctx):
     assert llm.calls == []
 
 
-def test_cli_real_mode_stops_after_gate_2(studio, config, monkeypatch):
+def test_cli_real_mode_stops_after_keyframes(studio, config, monkeypatch):
     from reelforge.cli import app
     from reelforge.providers.gemini_image import FakeImageProvider
     from tests.conftest import ROOT
@@ -212,6 +212,10 @@ def test_cli_real_mode_stops_after_gate_2(studio, config, monkeypatch):
     monkeypatch.setattr(
         "reelforge.agents.art_director.GeminiImageProvider",
         lambda model: FakeImageProvider(model=model),
+    )
+    monkeypatch.setattr(
+        "reelforge.agents.keyframe_judge.call_claude_vision",
+        lambda *a: LLMResult(data={"pick": 1, "reason": "ok", "scores": []}, cost_usd=0.01),
     )
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     runner = CliRunner()
@@ -228,10 +232,22 @@ def test_cli_real_mode_stops_after_gate_2(studio, config, monkeypatch):
     assert any(e.agent == "art_director" for e in st.cost_log)
 
     r = runner.invoke(app, ["approve", STORY, *args])
-    assert r.exit_code != 0 and "not built yet" in r.output  # keyframes land in Phase 4
+    assert r.exit_code != 0 and "not built yet" in r.output  # animator lands in Phase 5
     st = studio.load(STORY)
-    assert st.stage == Stage.CHARACTERS_APPROVED
+    assert st.stage == Stage.SHOTS_READY
+    assert all(v == "IMAGE_DONE" for v in st.shots.values())
+    assert (studio.paths(STORY).shots / "shot_01.png").exists()
+    assert any(e.agent == "keyframe_judge" for e in st.cost_log)
     assert (studio.paths(STORY).library / "brutus" / "sheet.png").exists()
     assert (
         json.loads(studio.paths(STORY).shots_json.read_text())["title"] == "The Great Kitchen Chase"
     )
+
+
+def test_connector_warning_is_hidden(capsys):
+    from reelforge.agents.story_director import forward_stderr
+
+    forward_stderr("⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY is set\n")
+    forward_stderr("real problem\n")
+    err = capsys.readouterr().err
+    assert "connectors" not in err and "real problem" in err

@@ -86,7 +86,7 @@ before code is written. Commit after each phase.
 | 1 | done | Orchestrator, state, CLI, fake agents; 20 tests; dry run renders a placeholder reel with ffmpeg |
 | 2 | done | Real Story Director (Claude Agent SDK, structured JSON); code enforces voices, no-music, SFX; 1 repair; real mode stops after gate 1 until Phase 3. Follow-up: model picks shot count + durations (plan_durations = fallback hint); check_storyboard enforces one camera setup per shot, 3–5s shots for comedy/quick cuts, shot_01 hook in first 2s; 47 tests |
 | 3 | done | Art Director: Gemini Nano Banana 3 via Interactions API (`providers/gemini_image.py`, model from config); sheet per new character from description.md Look + style guide, optional `refs/` photos, previous sheet + feedback.md on gate-2 redo; content-hash cache in `studio/_cache/images`; budget guard + per-call cost log; 60 tests |
-| 4 | not started | |
+| 4 | done | KeyframeArtist: 9:16 keyframe per shot from `image_prompt` + setting/action/camera, approved sheets as refs (≤ `max_character_refs`), previous shot's keyframe for continuity, previous take + gate-3 notes on redo; `variants_per_shot` versions (all kept in `variants/`); Claude (Agent SDK, images in a streamed message) scores them and picks one → `keyframes.md`; falls back to v1 if the pick fails; images and verdicts cached; budget guard per shot. Gemini client never retries 429 (fails fast with a billing hint); connector warning from the SDK hidden. Real run on the sample: 6 keyframes, $0.69; 74 tests |
 | 5 | not started | |
 | 6 | not started | |
 | 7 | not started | |
