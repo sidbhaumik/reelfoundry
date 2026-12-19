@@ -19,9 +19,8 @@ budget:
 models:
   story_director: claude-sonnet-5-5
   editor: claude-sonnet-5-5
-  # Image model is config-only: swap in the newest Nano Banana model ID here, no code change.
-  # Verify the exact ID in the Gemini API docs (Phase 3).
-  image: gemini-3.1-flash-image        # Nano Banana 2 — replace with Nano Banana 3 ID
+  # Image model is config-only: swap in a newer Nano Banana model ID here, no code change.
+  image: gemini-nano-banana-3          # Nano Banana 3 (newest per Gemini API docs, 2026-12)
   image_premium: gemini-3-pro-image    # Nano Banana Pro, optional for hero shots
   video_provider: omni                 # omni | veo
   video: gemini-omni-1.2-flash         # confirm exact ID in Phase 5
@@ -33,6 +32,10 @@ story_director:
 
 images:
   variants_per_shot: 2
+  sheet_aspect_ratio: "16:9"   # character turnaround sheets
+  sheet_size: 2K               # 512 | 1K | 2K | 4K (uppercase K)
+  cost_per_image_usd: 0.0504   # Nano Banana 3 @ 2K (standard tier) — budget guard + cost log
+  max_character_refs: 4        # Nano Banana 3 accepts up to 4 character reference images
 
 video:
   max_retries: 2

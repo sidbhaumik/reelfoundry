@@ -85,7 +85,7 @@ before code is written. Commit after each phase.
 | 0 | done | uv project, ruff, pytest |
 | 1 | done | Orchestrator, state, CLI, fake agents; 20 tests; dry run renders a placeholder reel with ffmpeg |
 | 2 | done | Real Story Director (Claude Agent SDK, structured JSON); code enforces voices, no-music, SFX; 1 repair; real mode stops after gate 1 until Phase 3. Follow-up: model picks shot count + durations (plan_durations = fallback hint); check_storyboard enforces one camera setup per shot, 3–5s shots for comedy/quick cuts, shot_01 hook in first 2s; 47 tests |
-| 3 | not started | |
+| 3 | done | Art Director: Gemini Nano Banana 3 via Interactions API (`providers/gemini_image.py`, model from config); sheet per new character from description.md Look + style guide, optional `refs/` photos, previous sheet + feedback.md on gate-2 redo; content-hash cache in `studio/_cache/images`; budget guard + per-call cost log; 60 tests |
 | 4 | not started | |
 | 5 | not started | |
 | 6 | not started | |

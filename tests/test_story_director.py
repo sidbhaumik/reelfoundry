@@ -197,8 +197,9 @@ def test_budget_guard_blocks_call(ctx):
     assert llm.calls == []
 
 
-def test_cli_real_mode_stops_after_gate_1(studio, config, monkeypatch):
+def test_cli_real_mode_stops_after_gate_2(studio, config, monkeypatch):
     from reelforge.cli import app
+    from reelforge.providers.gemini_image import FakeImageProvider
     from tests.conftest import ROOT
 
     test_lib = studio.paths(STORY).library
@@ -208,6 +209,10 @@ def test_cli_real_mode_stops_after_gate_1(studio, config, monkeypatch):
     monkeypatch.setattr(
         "reelforge.agents.story_director.call_claude", FakeLLM(good_output(), cost=0.07)
     )
+    monkeypatch.setattr(
+        "reelforge.agents.art_director.GeminiImageProvider",
+        lambda model: FakeImageProvider(model=model),
+    )
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     runner = CliRunner()
 
@@ -216,10 +221,17 @@ def test_cli_real_mode_stops_after_gate_1(studio, config, monkeypatch):
     assert "STORYBOARD_READY" in r.output and "$0.07" in r.output
 
     r = runner.invoke(app, ["approve", STORY, *args])
-    assert r.exit_code != 0 and "not built yet" in r.output
+    assert r.exit_code == 0, r.output
     st = studio.load(STORY)
-    assert st.stage == Stage.STORYBOARD_APPROVED and "gate1_storyboard" in st.approvals
+    assert st.stage == Stage.CHARACTERS_READY and "gate1_storyboard" in st.approvals
     assert not st.dry_run
+    assert any(e.agent == "art_director" for e in st.cost_log)
+
+    r = runner.invoke(app, ["approve", STORY, *args])
+    assert r.exit_code != 0 and "not built yet" in r.output  # keyframes land in Phase 4
+    st = studio.load(STORY)
+    assert st.stage == Stage.CHARACTERS_APPROVED
+    assert (studio.paths(STORY).library / "brutus" / "sheet.png").exists()
     assert (
         json.loads(studio.paths(STORY).shots_json.read_text())["title"] == "The Great Kitchen Chase"
     )
