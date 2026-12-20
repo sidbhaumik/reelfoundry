@@ -49,7 +49,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `review`
 - `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and review page
 - `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page
-  (`uv sync --extra ui`), including the new-story brief form
+  (`uv run --extra ui reel review`), including the new-story brief form and reference-photo uploads
 - `config/pipeline.yaml` — models, budgets, reel defaults
 - `studio/` — the stage folders (user-visible). `studio/characters/` = reusable character library.
 
@@ -88,7 +88,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
 - `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
 - `uv run reel post <story> --notes "..."` — rewrite a FINAL story's Instagram post (manual posting only)
-- `uv run reel watch` · `uv run reel review` (needs `uv sync --extra ui`)
+- `uv run reel watch` · `uv run --extra ui reel review` (plain `uv run` drops the ui extra)
 
 ## Working style
 - Before coding a phase, propose a plan in 3–6 bullets and wait for approval.

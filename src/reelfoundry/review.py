@@ -7,10 +7,12 @@ nothing is approved unless the user clicks Approve.
 
 from __future__ import annotations
 
+import io
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from PIL import Image, ImageOps
 from pydantic import ValidationError
 
 from reelfoundry.brief import brief_fields, write_brief
@@ -55,6 +57,7 @@ class GateView:
     cost_usd: float = 0.0
     dry_run: bool = False
     caption: str | None = None  # final: the Instagram caption, ready to copy
+    refs: dict[str, list[Path]] = field(default_factory=dict)  # gate 2: sheet name -> photos
 
 
 def split_post(post_md: str) -> tuple[str, str]:
@@ -124,6 +127,7 @@ def gate_view(studio: Studio, story: str) -> GateView:
             kind="characters",
             heading="Gate 2: character sheets",
             images=images,
+            refs={img.name: saved_refs(studio, img.stem) for img in images},
             **base,
         )
     if stage == Stage.IN_REVIEW:
@@ -305,9 +309,119 @@ def character_md(c: CharacterRow) -> str:
     return "\n".join(lines) + "\n"
 
 
-def save_brief(studio: Studio, story: str, form: BriefForm, new: bool) -> list[str]:
-    """Write brief.md (and description.md for characters new to the library). Returns
-    problems; nothing is written unless there are none."""
+# ---------- reference photos (characters/<slug>/refs/, read by the Art Director) ----------
+
+REF_TYPES = ["png", "jpg", "jpeg", "webp"]
+REF_MAX_BYTES = 10 * 1024 * 1024
+REF_MAX_SIDE = 2048
+
+
+@dataclass
+class Upload:
+    """One uploaded file: plain bytes, so the page and the tests share one code path."""
+
+    name: str
+    data: bytes
+
+
+def ref_dir(studio: Studio, name: str) -> Path:
+    return studio.root / "characters" / _slug(name) / "refs"
+
+
+def saved_refs(studio: Studio, name: str) -> list[Path]:
+    d = ref_dir(studio, name)
+    exts = {f".{t}" for t in REF_TYPES}
+    return sorted(p for p in d.iterdir() if p.suffix.lower() in exts) if d.is_dir() else []
+
+
+def has_sheet(studio: Studio, name: str) -> bool:
+    return (studio.root / "characters" / _slug(name) / "sheet.png").exists()
+
+
+def clean_photo(data: bytes) -> Image.Image:
+    """Decode an upload into a fresh image: upright, at most REF_MAX_SIDE, and with no
+    metadata at all (phone photos carry GPS location and camera details). Raises on
+    anything that is not a readable picture."""
+    with Image.open(io.BytesIO(data)) as probe:
+        probe.verify()
+    with Image.open(io.BytesIO(data)) as im:
+        alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+        mode = "RGBA" if alpha else "RGB"
+        im = ImageOps.exif_transpose(im).convert(mode)
+        im.thumbnail((REF_MAX_SIDE, REF_MAX_SIDE), Image.LANCZOS)
+        clean = Image.new(mode, im.size)
+        clean.paste(im)
+    return clean
+
+
+def check_photos(
+    studio: Studio, form: BriefForm, photos: dict[int, list[Upload]], max_refs: int
+) -> tuple[dict[str, list[Image.Image]], list[str]]:
+    """({character name: clean images}, problems). photos is keyed by character row."""
+    out: dict[str, list[Image.Image]] = {}
+    problems: list[str] = []
+    for i, ups in sorted(photos.items()):
+        if not ups:
+            continue
+        row = form.characters[i] if i < len(form.characters) else CharacterRow("")
+        name = row.name.strip()
+        if not name:
+            problems.append(f"Photos in character row {i + 1} need a character name")
+            continue
+        if has_sheet(studio, name):
+            problems.append(
+                f"{name} already has an approved character sheet, so photos would not change "
+                "it: remove them"
+            )
+            continue
+        room = max_refs - len(saved_refs(studio, name))
+        if len(ups) > room:
+            have = len(saved_refs(studio, name))
+            problems.append(
+                f"{name}: at most {max_refs} reference photos"
+                + (f" ({have} already saved)" if have else "")
+            )
+            continue
+        imgs = []
+        for up in ups:
+            if Path(up.name).suffix.lower().lstrip(".") not in REF_TYPES:
+                problems.append(f"{up.name}: use a PNG, JPG or WebP picture")
+            elif len(up.data) > REF_MAX_BYTES:
+                problems.append(f"{up.name}: larger than 10 MB")
+            else:
+                try:
+                    imgs.append(clean_photo(up.data))
+                except Exception:  # noqa: BLE001  any decoder error means the same to the user
+                    problems.append(f"{up.name}: not a picture that can be read")
+        out[name] = imgs
+    return out, problems
+
+
+def write_refs(studio: Studio, name: str, images: list[Image.Image]) -> list[Path]:
+    """Save as ref_01.png, ref_02.png, ... after any already there. Never overwrites."""
+    d = ref_dir(studio, name)
+    d.mkdir(parents=True, exist_ok=True)
+    written, n = [], 1
+    for im in images:
+        while (d / f"ref_{n:02d}.png").exists():
+            n += 1
+        path = d / f"ref_{n:02d}.png"
+        im.save(path, "PNG")
+        written.append(path)
+    return written
+
+
+def save_brief(
+    studio: Studio,
+    story: str,
+    form: BriefForm,
+    new: bool,
+    photos: dict[int, list[Upload]] | None = None,
+    max_refs: int = 4,
+) -> list[str]:
+    """Write brief.md, description.md for characters new to the library, and any reference
+    photos (keyed by character row). Returns problems; nothing is written unless there are
+    none."""
     story = story.strip()
     if new:
         if not STORY_NAME.match(story):
@@ -317,8 +431,9 @@ def save_brief(studio: Studio, story: str, form: BriefForm, new: bool) -> list[s
     elif studio.load(story).stage not in EDITABLE:
         return [f"{story} is past the brief: change it with notes at its gate instead"]
     brief, problems = check_form(studio, form)
-    if brief is None:
-        return problems
+    clean, photo_problems = check_photos(studio, form, photos or {}, max_refs)
+    if brief is None or photo_problems:
+        return problems + photo_problems
     paths = studio.paths(story)
     paths.draft.mkdir(parents=True, exist_ok=True)
     paths.brief.write_text(write_brief(brief))
@@ -327,4 +442,6 @@ def save_brief(studio: Studio, story: str, form: BriefForm, new: bool) -> list[s
             desc = paths.library / _slug(c.name) / "description.md"
             desc.parent.mkdir(parents=True, exist_ok=True)
             desc.write_text(character_md(c))
+    for name, images in clean.items():
+        write_refs(studio, name, images)
     return []

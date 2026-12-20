@@ -113,11 +113,13 @@ uv run reel run my-story          # writes the storyboard and waits at gate 1
 
 ## Review page
 
-`uv sync --extra ui`, then `uv run reel review`: a local page for the whole journey, no
-terminal needed after setup.
+`uv run --extra ui reel review`: a local page for the whole journey, no terminal needed
+after setup. (Plain `uv run` drops the `ui` extra again, so keep `--extra ui` in the command.)
 
 - **New story:** a form for the brief (title, characters from your library or new ones,
-  length, story idea). New characters are added to the library.
+  length, story idea). New characters are added to the library, with up to 4 reference
+  photos each, cleaned of location and camera details. The Art Director draws their sheets
+  from these, and gate 2 shows each sheet beside its photos.
 - **Gates 1 and 2:** the storyboard or character sheets, and what approving will cost
   before you click Approve.
 - **Gate 3:** the reel with its contact sheet and clip transcripts. Reject first shows
@@ -195,7 +197,7 @@ git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 ## Development
 
 ```bash
-uv run pytest -q                                   # 182 tests, no paid API calls
+uv run pytest -q                                   # 197 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 

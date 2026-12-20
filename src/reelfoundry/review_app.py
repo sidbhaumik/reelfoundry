@@ -16,14 +16,19 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from reelfoundry.app import AGENT_ERRORS, build_orchestrator
+from reelfoundry.config import load_config
 from reelfoundry.models import Stage
 from reelfoundry.review import (
+    REF_TYPES,
     BriefForm,
     CharacterRow,
+    Upload,
     form_from_brief,
     gate_view,
+    has_sheet,
     library_characters,
     save_brief,
+    saved_refs,
     story_rows,
 )
 from reelfoundry.studio import Studio
@@ -65,6 +70,7 @@ def orch(dry_run: bool):
 # ---------- the brief form ----------
 
 CHAR_ROWS = 4
+MAX_REFS = int((load_config(CONFIG).raw.get("images", {}) or {}).get("max_character_refs", 4))
 
 
 def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) -> None:
@@ -124,6 +130,28 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
                     ),
                 )
             )
+        photos: dict[int, list] = {}
+        with st.expander("Optional: reference photos of new characters"):
+            st.caption(
+                f"Up to {MAX_REFS} photos or drawings per new character. The Art Director "
+                "draws their character sheet from these. Location and camera details are "
+                "removed before anything is saved or sent."
+            )
+            for i, row in enumerate(rows[:CHAR_ROWS]):
+                label = f"Character {i + 1}" + (f": {row.name}" if row.name else "")
+                if row.name and has_sheet(studio, row.name):
+                    st.caption(f"{label}: already has a character sheet, so no photos needed")
+                    continue
+                saved = saved_refs(studio, row.name) if row.name else []
+                if saved:
+                    st.caption(f"{label}: saved photos")
+                    st.image([str(p) for p in saved], width=80)
+                photos[i] = st.file_uploader(
+                    label,
+                    type=REF_TYPES,
+                    accept_multiple_files=True,
+                    key=f"{k}c{i}_refs",
+                )
         length = st.slider(
             "Reel length (seconds)",
             5,
@@ -180,7 +208,8 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
         return
     form = BriefForm(title, chars, length, genre, goal, story_idea, tone, dialogue, sound,
                      must, avoid)  # fmt: skip
-    problems = save_brief(studio, name or "", form, new=new)
+    uploads = {i: [Upload(f.name, f.getvalue()) for f in fs or []] for i, fs in photos.items()}
+    problems = save_brief(studio, name or "", form, new=new, photos=uploads, max_refs=MAX_REFS)
     if problems:
         st.error("\n".join(f"- {p}" for p in problems))
         return
@@ -247,6 +276,16 @@ if view.video:
     left.video(str(view.video))
     for img in view.images:
         show_image(right, img)
+elif view.kind == "characters":
+    for img in view.images:
+        refs = view.refs.get(img.name, [])
+        if not refs:
+            show_image(st, img)
+            continue
+        sheet, photos = st.columns([3, 1])
+        show_image(sheet, img)
+        photos.caption("Drawn from your reference photos")
+        photos.image([str(p) for p in refs], width=120)
 elif view.images:
     for img in view.images:
         show_image(st, img)

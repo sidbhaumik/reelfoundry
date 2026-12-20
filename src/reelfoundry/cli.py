@@ -306,6 +306,7 @@ def review(
         "--server.headless", "true",  # no first-run e-mail prompt; we open the browser
         "--client.toolbarMode", "minimal",  # no Deploy button: this page is local only
         "--browser.gatherUsageStats", "false",
+        "--server.maxUploadSize", "10",  # MB; matches review.REF_MAX_BYTES for photos
         "--", "--studio", str(studio.resolve()), "--config", str(config.resolve()),
     ]  # fmt: skip
     url = f"http://localhost:{port}"
