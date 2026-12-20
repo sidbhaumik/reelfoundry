@@ -37,7 +37,7 @@ flowchart TB
     end
     subgraph review["3 · Review"]
         direction LR
-        G3{{"✋ Gate 3<br/>reel_vN"}} -->|approve| FINAL(["🎬 final cut<br/>+ Instagram caption"])
+        G3{{"✋ Gate 3<br/>reel_vN"}} -->|approve| SW["<b>Social writer</b><br/>Claude: caption, cover"] --> FINAL(["🎬 final cut<br/>+ post"])
         G3 -->|reject + notes| RV["<b>Reviewer</b><br/>Claude: smallest redo"]
     end
 
@@ -48,14 +48,14 @@ flowchart TB
     classDef gate fill:#fff7ed,stroke:#f97316,stroke-width:1.5px,color:#7c2d12
     classDef io fill:#ecfdf5,stroke:#10b981,stroke-width:1.5px,color:#064e3b
     classDef stage fill:transparent,stroke:#94a3b8,stroke-width:1px,stroke-dasharray:4 3
-    class SD,AD,KA,AN,ED,RV agent
+    class SD,AD,KA,AN,ED,RV,SW agent
     class G1,G2,G3 gate
     class brief,FINAL io
     class prep,produce,review stage
 ```
 
-Purple boxes are agents, orange hexagons are your approval gates. Claude plans, judges and
-edits; Gemini draws and animates; FFmpeg renders. A rejected reel goes back only as far as
+Purple boxes are agents, orange hexagons are your approval gates. Claude plans, judges,
+edits and writes the post; Gemini draws and animates; FFmpeg renders. A rejected reel goes back only as far as
 the notes need: a new edit, clip or keyframe, or (for a story change) back to gate 1.
 
 | Agent | Model | Makes |
