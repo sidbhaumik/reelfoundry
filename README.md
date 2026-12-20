@@ -124,7 +124,7 @@ terminal needed after setup.
   Claude's redo plan and its cost; nothing is spent until you confirm.
 - **Final cut:** the Instagram caption ready to copy, the cover, and downloads.
 
-<img src="docs/images/review_demo.webp" alt="Walkthrough of the review page at gate 3: the sample reel plays, then the review notes, cut list and clip transcripts, then a reviewer types what should change" width="100%">
+<img src="docs/images/review_demo.webp" alt="Walkthrough of the review page at gate 3: reel v2 of the sample plays, then the review notes and cut list, the revision note that produced v2, the clip transcripts, and a reviewer typing what should change" width="100%">
 
 <sub>Gate 3 on the sample reel: watch the cut, read the edit notes and what each dialogue take actually said, then approve or write what should change.</sub>
 
