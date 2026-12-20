@@ -1,11 +1,26 @@
-# ReelFoundry: story brief to Instagram reel
+<div align="center">
 
-A multi-agent pipeline that turns a rough story brief into a finished, voiced, captioned
-9:16 Instagram reel with consistent characters. You stay in charge at three approval gates.
+# ReelFoundry
 
-![Contact sheet of the sample reel: Brutus the bulldog guards the counter, Pickles the cat wins](docs/images/sample_contact_sheet.jpg)
+**A multi-agent pipeline that turns a rough story brief into a finished, voiced, captioned
+9:16 Instagram reel, with a human approving every step that matters.**
 
-*The sample story `bulldog-vs-cat`: six shots, 22 s, made end to end for $3.73.*
+[![CI](https://github.com/sidbhaumik/reelfoundry/actions/workflows/ci.yml/badge.svg)](https://github.com/sidbhaumik/reelfoundry/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Claude Agent SDK](https://img.shields.io/badge/Claude-Agent%20SDK-D97757)
+![Gemini](https://img.shields.io/badge/Gemini-image%20%2B%20Omni%20video-4285F4?logo=googlegemini&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-render-007808?logo=ffmpeg&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[How it works](#how-it-works) · [Quick start](#quick-start) · [Review page](#review-page) ·
+[Cost](#what-a-reel-costs) · [Design](#design-decisions) · [Project layout](#project-layout)
+
+<img src="docs/images/sample_contact_sheet.jpg" alt="Contact sheet of the sample reel: Brutus the bulldog guards the counter, Pickles the cat wins" width="100%">
+
+<sub>The sample story <code>bulldog-vs-cat</code>: six shots, 22 seconds, written, drawn,
+animated, voiced and edited end to end for $3.73.</sub>
+
+</div>
 
 ## How it works
 
@@ -42,82 +57,133 @@ Purple boxes are agents, orange hexagons are your approval gates. Claude plans, 
 edits; Gemini draws and animates; FFmpeg renders. A rejected reel goes back only as far as
 the notes need: a new edit, clip or keyframe, or (for a story change) back to gate 1.
 
-Design choices worth a look:
+| Agent | Model | Makes |
+|---|---|---|
+| Story Director | Claude | Storyboard: shots, camera, every spoken line with voice and delivery |
+| Art Director | Gemini image | Character turnaround sheets, reused across stories |
+| Keyframe Artist | Gemini image + Claude as judge | Two versions of each shot's first frame; Claude picks one |
+| Animator | Gemini Omni Flash | A clip per shot with lip-synced dialogue and sound effects; best of two takes by transcript |
+| Editor | Claude, rendered by FFmpeg | Edit decision list: trims, cuts, captions, music bed, loudness |
+| Reviewer | Claude | Your gate-3 notes mapped to the smallest redo per shot |
+
+## Quick start
+
+Needs Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg. The dry run uses
+placeholder agents: no API keys, no cost.
+
+```bash
+git clone https://github.com/sidbhaumik/reelfoundry.git && cd reelfoundry
+uv sync
+uv run reel run bulldog-vs-cat --dry-run    # stops at gate 1
+uv run reel approve bulldog-vs-cat          # gate 1 → gate 2 → … → a slideshow reel
+uv run reel status
+```
+
+For real runs, put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` (see `.env.example`).
+Models, prices and the per-story budget live in `config/pipeline.yaml`.
+
+```bash
+uv run reel new my-story          # then fill in studio/00_draft_storyboard/my-story/brief.md
+uv run reel run my-story          # writes the storyboard and waits at gate 1
+```
+
+<details>
+<summary><b>All commands</b></summary>
+
+| Command | Does |
+|---|---|
+| `reel new <story>` | Create a brief from the template |
+| `reel run <story>` | Advance a story to the next gate |
+| `reel approve <story>` | Approve the gate it waits at, then continue |
+| `reel reject <story> --notes "…"` | Redo with notes; at gate 3 shows the redo plan and its cost first |
+| `reel reopen <story>` | Send a final story back to gate 3 |
+| `reel clip <story> <shot>` | Make one clip now, to check voice and cost |
+| `reel watch` | Saving a brief.md starts its story (it stops at gate 1) |
+| `reel review` | Open the local review page |
+| `reel status` | Where every story is, and what it has cost |
+
+</details>
+
+## Review page
+
+`uv sync --extra ui`, then `uv run reel review`: a local page that shows what each story is
+waiting on (storyboard, character sheets, or the reel with its contact sheet and clip
+transcripts) with Approve, Reject and Reopen buttons. At gate 3, Reject first shows
+Claude's redo plan and its cost; nothing is spent until you confirm.
+
+<img src="docs/images/review_page.jpg" alt="The review page at gate 3: the sample reel, its contact sheet and the amount spent" width="100%">
+
+## What a reel costs
+
+The sample reel, from the cost log in its `state.json`:
+
+| Agent | Calls | Cost |
+|---|---|---|
+| Story Director | storyboard | $0.12 |
+| Art Director | 2 character sheets + 12 keyframe versions | $0.71 |
+| Keyframe judge | 6 picks | $0.08 |
+| Animator | clips, 2 takes for dialogue shots, transcripts | $2.81 |
+| Editor | 1 edit list | $0.015 |
+| **Total** | | **$3.73** |
+
+The Animator line includes $1.12 of test clips made while tuning the dialogue prompts.
+Every call is checked against the budget before it's made, and nothing is paid for twice.
+
+## Design decisions
+
 - **LLM decides, code renders.** Claude writes a JSON edit decision list; code checks it
   (shot order, trims never cut into a spoken line, captions word for word) and builds the
   FFmpeg command. No model-written shell commands.
-- **Humans approve, agents never do.** Each gate needs `reel approve` (or a click on the
-  review page). One `state.json` per story records stage, approvals, per-shot status and
+- **Humans approve, agents never do.** Each gate needs `reel approve` or a click on the
+  review page. One `state.json` per story records stage, approvals, per-shot status and
   every cent spent.
 - **Never pay twice.** Every paid call is cached by a hash of its model, prompt, reference
   images and settings, and checked against a per-story budget first.
 - **Audio lives in the storyboard.** Every spoken line, its speaker, delivery and voice are
   written in `shots.json` and reviewed at gate 1. Video prompts are built only from those
-  fields. Dialogue shots get two takes, and a transcript picks the take that says the line
+  fields. Dialogue shots get two takes, and a transcript picks the one that says the line
   exactly.
-- **Cheap redos.** "Shot 6: the cat should sound smug" redoes one clip, not one keyframe and
-  six clips. You see the plan and its cost before anything is spent.
+- **Cheap redos.** "Shot 6: the cat should sound smug" redoes one clip, not a keyframe and
+  six clips, and you see the plan and its cost before anything is spent.
+- **Fail soft, never silently.** A blocked clip is retried, then softened, then replaced by
+  a Ken Burns pan of its keyframe and flagged for review. A billing error stops the run.
 
-## Try it (free dry run)
+## Project layout
 
-Needs Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg.
-
-```bash
-uv sync
-uv run reel run bulldog-vs-cat --dry-run    # placeholder agents, no API keys, no cost
-uv run reel approve bulldog-vs-cat          # gate 1 → gate 2 → … → a slideshow reel
-uv run reel status
+```
+src/reelfoundry/
+├── agents/          Story Director, Art Director, Keyframe Artist + judge,
+│                    Animator, Editor, Reviewer, and fake agents for dry runs
+├── providers/       Gemini image and video, FFmpeg, captions, content-hash cache
+├── orchestrator.py  stages, gates and redo routing
+├── edit.py          edit decision list checks
+├── cli.py           the `reel` command
+├── watch.py         brief watcher
+└── review_app.py    Streamlit review page
+config/pipeline.yaml models, prices, budget, reel settings
+studio/              the stage folders, with the fictional sample story
 ```
 
-## Real runs
-
-1. Put `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` in `.env`. Models, prices and the budget
-   live in `config/pipeline.yaml`.
-2. `uv run reel new my-story`, then fill in `studio/00_draft_storyboard/my-story/brief.md`.
-3. `uv run reel run my-story`, then review and approve at each gate.
-
-| Command | Does |
-|---|---|
-| `reel run <story>` | Advance a story to the next gate |
-| `reel approve <story>` | Approve the gate it waits at, then continue |
-| `reel reject <story> --notes "…"` | Redo with notes. At gate 3 shows the redo plan + cost first |
-| `reel reopen <story>` | Send a final story back to gate 3 |
-| `reel clip <story> <shot>` | Make one clip now, to check voice and cost |
-| `reel watch` | Saving a brief.md starts its story (stops at gate 1) |
-| `reel review` | Local review page: reel player, transcripts, approve / reject buttons (`uv sync --extra ui`) |
-| `reel status` | Where every story is |
-
-## Folders
-
-| Folder | Holds |
-|---|---|
-| `studio/00_draft_storyboard/` | Your briefs |
-| `studio/01_polished_storyboard/` | storyboard.md + shots.json |
-| `studio/02_shots/` | Character sheets, keyframes, clips (with every take) |
-| `studio/03_review/` | Reel versions, edit lists, contact sheets, review notes |
-| `studio/04_final_cut/` | The approved reel + a summary (versions, cost by agent, time) |
-| `studio/characters/` | Reusable character library + style guide |
-
-## Public sample vs. your private studio
-
-This repo ships a fictional sample studio (`studio/`): **Brutus**, an American Bulldog, and
-**Pickles**, a smug tabby cat. Generated media is git-ignored.
-
-Keep your own characters, briefs and reels out of git: put them in `my_studio/` (ignored)
-with the same layout and add `REEL_STUDIO=my_studio` to `.env`. `--studio studio` switches
-back to the sample.
+A story moves through `studio/00_draft_storyboard` → `01_polished_storyboard` →
+`02_shots` → `03_review` → `04_final_cut`. Your own characters and reels can live in a
+git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 
 ## Development
 
 ```bash
-uv run pytest -q                                   # tests never call paid APIs
+uv run pytest -q                                   # 141 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 
-Built phase by phase with Claude Code: see `docs/SPEC.md` and `docs/BUILD_PLAN.md`.
-A [gitleaks](https://github.com/gitleaks/gitleaks) pre-commit hook blocks commits that
-contain API keys: `brew install pre-commit gitleaks && pre-commit install`.
+Every provider sits behind an interface with a fake, so the whole pipeline is tested end to
+end without spending anything. CI runs lint and tests on every push, and a
+[gitleaks](https://github.com/gitleaks/gitleaks) pre-commit hook blocks commits that
+contain API keys.
+
+Built phase by phase with [Claude Code](https://claude.com/claude-code): the spec is in
+[`docs/SPEC.md`](docs/SPEC.md), the build log in [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md),
+and the project rules Claude Code works by in [`CLAUDE.md`](CLAUDE.md).
 
 ## License
 
-MIT, see `LICENSE`.
+[MIT](LICENSE)

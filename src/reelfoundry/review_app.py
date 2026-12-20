@@ -54,7 +54,7 @@ def act(label: str, fn, *args):
 
 rows = story_rows(studio)
 st.sidebar.title("ReelFoundry")
-st.sidebar.caption(f"Studio: {STUDIO}")
+st.sidebar.caption(f"Studio: {STUDIO.resolve().name}")
 if not rows:
     st.sidebar.info("No stories yet: `reel new <name>` creates a brief.")
     st.stop()
