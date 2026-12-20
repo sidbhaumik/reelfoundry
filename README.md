@@ -116,7 +116,9 @@ waiting on (storyboard, character sheets, or the reel with its contact sheet and
 transcripts) with Approve, Reject and Reopen buttons. At gate 3, Reject first shows
 Claude's redo plan and its cost; nothing is spent until you confirm.
 
-<img src="docs/images/review_page.jpg" alt="The review page at gate 3: the sample reel, its contact sheet and the amount spent" width="100%">
+<img src="docs/images/review_demo.webp" alt="Walkthrough of the review page at gate 3: the sample reel plays, then the review notes, cut list and clip transcripts, then a reviewer types what should change" width="100%">
+
+<sub>Gate 3 on the sample reel: watch the cut, read the edit notes and what each dialogue take actually said, then approve or write what should change.</sub>
 
 ## What a reel costs
 
