@@ -9,17 +9,48 @@ A multi-agent pipeline that turns a rough story brief into a finished, voiced, c
 
 ## How it works
 
+```mermaid
+flowchart TB
+    subgraph plan["1 · Plan"]
+        direction LR
+        brief(["📝 brief.md"]) --> SD["<b>Story Director</b><br/>Claude<br/>storyboard + every spoken line"]
+        SD --> G1{{"✋ Gate 1<br/>approve storyboard"}}
+    end
+
+    subgraph design["2 · Design"]
+        direction LR
+        AD["<b>Art Director</b><br/>Gemini image<br/>character sheets"] --> G2{{"✋ Gate 2<br/>approve characters"}}
+    end
+
+    subgraph produce["3 · Produce"]
+        direction LR
+        KA["<b>Keyframe Artist</b><br/>Gemini image, Claude judges<br/>one frame per shot"] --> AN["<b>Animator</b><br/>Gemini Omni Flash<br/>clip + dialogue + SFX"]
+        AN --> ED["<b>Editor</b><br/>Claude edit list → FFmpeg<br/>cuts, captions, music"]
+    end
+
+    subgraph review["4 · Review"]
+        direction LR
+        G3{{"✋ Gate 3<br/>watch reel_vN"}} -->|approve| FINAL(["🎬 final cut"])
+        G3 -->|reject + notes| RV["<b>Reviewer</b><br/>Claude<br/>smallest redo per shot"]
+    end
+
+    G1 --> AD
+    G2 --> KA
+    ED --> G3
+    RV -. "edit · clip · keyframe" .-> produce
+    RV -. "story change" .-> SD
+
+    classDef agent fill:#eef2ff,stroke:#6366f1,stroke-width:1.5px,color:#1e1b4b
+    classDef gate fill:#fff7ed,stroke:#f97316,stroke-width:1.5px,color:#7c2d12
+    classDef io fill:#ecfdf5,stroke:#10b981,stroke-width:1.5px,color:#064e3b
+    class SD,AD,KA,AN,ED,RV agent
+    class G1,G2,G3 gate
+    class brief,FINAL io
 ```
-brief.md ──► Story Director (Claude) ──► storyboard.md + shots.json
-                                           ✋ gate 1: you approve the storyboard
-          ► Art Director (Gemini image) ──► character sheets
-                                           ✋ gate 2: you approve the sheets
-          ► Keyframe Artist (Gemini image, Claude picks the best version) ──► shot_XX.png
-          ► Animator (Gemini Omni Flash: keyframe → clip with dialogue + SFX) ──► shot_XX.mp4
-          ► Editor (Claude writes an edit list, FFmpeg renders it) ──► reel_vN.mp4
-                                           ✋ gate 3: approve, or reject with notes
-          ► Reviewer (Claude) maps your notes to the smallest redo per shot ──► reel_vN+1
-```
+
+Purple boxes are agents, orange hexagons are your approval gates. Claude plans, judges and
+edits; Gemini draws and animates; FFmpeg renders. A rejected reel goes back only as far as
+the notes need.
 
 Design choices worth a look:
 - **LLM decides, code renders.** Claude writes a JSON edit decision list; code checks it
