@@ -28,7 +28,8 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
   `elevenlabs` is an optional extra (`uv sync --extra elevenlabs`), used only when
   `audio.mode` is `elevenlabs` or `hybrid` in `config/pipeline.yaml`
 - FFmpeg (system binary) for all rendering — called via `subprocess`, never re-implemented
-- `pydantic` models, `pyyaml` config, `typer` CLI, `watchdog` for folder watching
+- `pydantic` models, `pyyaml` config, `typer` CLI, `watchdog` for folder watching,
+  `streamlit` (optional `ui` extra) for the review page
 - `pytest`, `ruff`
 
 ## Layout
@@ -43,7 +44,9 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelforge/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelforge/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
-- `src/reelforge/cli.py` — `reel run`, `reel status`, `reel approve`, `reel reject`
+- `src/reelforge/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `clip`, `watch`, `review`
+- `src/reelforge/app.py` — agent wiring shared by the CLI, watcher and review page
+- `src/reelforge/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page (`uv sync --extra ui`)
 - `config/pipeline.yaml` — models, budgets, reel defaults
 - `studio/` — the stage folders (user-visible). `studio/characters/` = reusable character library.
 
@@ -81,6 +84,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run reel run bulldog-vs-cat --dry-run`
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
 - `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
+- `uv run reel watch` · `uv run reel review` (needs `uv sync --extra ui`)
 
 ## Working style
 - Before coding a phase, propose a plan in 3–6 bullets and wait for approval.

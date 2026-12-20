@@ -107,7 +107,7 @@ class Orchestrator:
         else:
             plan, source, log = self.agents.reviewer.plan(self._ctx(state), notes)
             self.studio.save(state)  # the review call's cost is spent either way
-        est = estimate_cost(plan, sb, self.config)
+        est = 0.0 if state.dry_run else estimate_cost(plan, sb, self.config)  # dry run: free
         return RejectPlan(notes, plan, source, est, log, started)
 
     def reject(self, story: str, notes: str, plan: RejectPlan | None = None) -> StoryState:

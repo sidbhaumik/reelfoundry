@@ -1,7 +1,7 @@
 [project]
 name = "reelforge"
 version = "0.1.0"
-description = "Multi-agent pipeline: story brief -> storyboard -> Gemini keyframes -> Veo clips -> edited Instagram reel."
+description = "Multi-agent pipeline: story brief -> storyboard -> Gemini keyframes -> Gemini Omni clips -> edited Instagram reel."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 elevenlabs = ["elevenlabs"]   # uv sync --extra elevenlabs
+ui = ["streamlit"]            # uv sync --extra ui → `reel review`
 
 [project.scripts]
 reel = "reelforge.cli:app"

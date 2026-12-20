@@ -9,35 +9,15 @@ from typing import Annotated
 import typer
 from dotenv import load_dotenv
 
-from reelforge.agents import AgentSet, fake_agents
-from reelforge.agents.animator import AnimatorError
-from reelforge.agents.art_director import ArtDirectorError
-from reelforge.agents.editor import EditorError
-from reelforge.agents.story_director import StoryDirectorError
-from reelforge.budget import BudgetExceeded
+from reelforge.app import AGENT_ERRORS, build_orchestrator
 from reelforge.config import load_config
 from reelforge.models import GATES, Stage
-from reelforge.orchestrator import Orchestrator, PipelineError
-from reelforge.providers.ffmpeg import FFmpegError
-from reelforge.providers.gemini_image import ImageGenError
-from reelforge.providers.video import VideoGenError
 from reelforge.studio import Studio
 
 load_dotenv()  # API keys from .env (never printed)
 
 app = typer.Typer(help="ReelForge: story brief → Instagram reel", no_args_is_help=True)
 
-AGENT_ERRORS = (
-    PipelineError,
-    StoryDirectorError,
-    BudgetExceeded,
-    ArtDirectorError,
-    ImageGenError,
-    AnimatorError,
-    VideoGenError,
-    EditorError,
-    FFmpegError,
-)
 
 StudioOpt = Annotated[
     Path,
@@ -60,27 +40,8 @@ NEXT_STEP = {
 }
 
 
-def real_agents() -> AgentSet:
-    """The real (paid) agent for every stage."""
-    from reelforge.agents.animator import Animator
-    from reelforge.agents.art_director import ArtDirector, KeyframeArtist
-    from reelforge.agents.editor import Editor
-    from reelforge.agents.reviewer import Reviewer
-    from reelforge.agents.story_director import StoryDirector
-
-    return AgentSet(
-        story_director=StoryDirector(),
-        character_artist=ArtDirector(),
-        shot_artist=KeyframeArtist(),
-        animator=Animator(),
-        editor=Editor(),
-        reviewer=Reviewer(),
-    )
-
-
-def _orch(studio: Path, config: Path, dry_run: bool) -> Orchestrator:
-    agents = fake_agents() if dry_run else real_agents()
-    return Orchestrator(Studio(studio), load_config(config), agents)
+def _orch(studio: Path, config: Path, dry_run: bool):
+    return build_orchestrator(studio, config, dry_run)
 
 
 def _report(state) -> None:
@@ -235,6 +196,66 @@ def clip(
     if failed:
         typer.echo("  video failed every attempt: this is a Ken Burns fallback (see clips.md)")
     typer.echo(f"  details: {s.paths(name).clips / 'clips.md'}")
+
+
+@app.command()
+def watch(
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Free placeholder agents")] = False,
+    debounce: Annotated[float, typer.Option(help="Seconds a brief must be quiet")] = 3.0,
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+) -> None:
+    """Run a story as soon as its brief.md is saved (up to gate 1; never approves)."""
+    from reelforge.watch import BriefWatcher
+    from reelforge.watch import watch as watch_loop
+
+    def run_story(name: str) -> None:
+        typer.echo(f"{name}: brief saved, running{' (dry run)' if dry_run else ''}…")
+        try:
+            _report(_orch(studio, config, dry_run).run(name, dry_run=dry_run))
+        except AGENT_ERRORS as e:
+            typer.echo(f"{name}: stopped: {e}")
+
+    w = BriefWatcher(Studio(studio), run_story, debounce=debounce)
+    waiting = w.not_started()
+    if waiting:
+        typer.echo(
+            f"Not started yet: {', '.join(waiting)}. Save the brief again (or `reel run`) to "
+            "start one."
+        )
+    watch_loop(w, typer.echo)
+
+
+@app.command()
+def review(
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+    port: Annotated[int, typer.Option(help="Local port")] = 8501,
+    browser: Annotated[bool, typer.Option(help="Open it in your browser")] = True,
+) -> None:
+    """Open the local review page (needs `uv sync --extra ui`)."""
+    import importlib.util
+    import subprocess
+    import sys
+    import threading
+    import webbrowser
+
+    if importlib.util.find_spec("streamlit") is None:
+        raise typer.BadParameter("the review page needs Streamlit: run `uv sync --extra ui`")
+    page = Path(__file__).with_name("review_app.py")
+    cmd = [
+        sys.executable, "-m", "streamlit", "run", str(page),
+        "--server.address", "localhost", "--server.port", str(port),
+        "--server.headless", "true",  # no first-run e-mail prompt; we open the browser
+        "--client.toolbarMode", "minimal",  # no Deploy button: this page is local only
+        "--browser.gatherUsageStats", "false",
+        "--", "--studio", str(studio.resolve()), "--config", str(config.resolve()),
+    ]  # fmt: skip
+    url = f"http://localhost:{port}"
+    typer.echo(f"Review page: {url}  (Ctrl-C to stop)")
+    if browser:
+        threading.Timer(2.0, webbrowser.open, [url]).start()
+    raise typer.Exit(subprocess.call(cmd))
 
 
 @app.command()
