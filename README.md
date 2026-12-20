@@ -17,9 +17,9 @@
 
 <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><img src="docs/images/demo.webp" alt="The sample reel playing: Brutus the bulldog guards the counter, Pickles the cat steals the treat" width="300"></a>
 
-<sub>The sample reel <code>bulldog-vs-cat</code>: six shots, 22 seconds, written, drawn,
-animated, voiced and edited end to end for $3.73.<br>
-Preview is silent. <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><b>▶ Download the MP4 with sound</b></a> (14 MB).</sub>
+<sub>The sample reel <code>bulldog-vs-cat</code>: six shots, 16.6 seconds, written, drawn,
+animated, voiced and edited end to end for $3.78.<br>
+Preview is silent. <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><b>▶ Download the MP4 with sound</b></a> (10 MB).</sub>
 
 </div>
 
@@ -138,9 +138,13 @@ The sample reel, from the cost log in its `state.json`:
 | Art Director | 2 character sheets + 12 keyframe versions | $0.71 |
 | Keyframe judge | 6 picks | $0.08 |
 | Animator | clips, 2 takes for dialogue shots, transcripts | $2.81 |
-| Editor | 1 edit list | $0.015 |
-| **Total** | | **$3.73** |
+| Editor | 2 edit lists: the first cut, then a tighter one | $0.037 |
+| Reviewer | 1 redo plan: "trim shots 3 and 4, about 16-17s" | $0.017 |
+| Social writer | Instagram caption, hashtags, alt text, cover pick | $0.011 |
+| **Total** | | **$3.78** |
 
+The first cut ran 22 seconds. One note at gate 3 ("trim shots 3 and 4, about 16-17s")
+became an edit-only redo: a 16.6-second cut for $0.04, with no new pictures or clips.
 The Animator line includes $1.12 of test clips made while tuning the dialogue prompts.
 Every call is checked against the budget before it's made, and nothing is paid for twice.
 Before you approve gates 1 and 2 you see the forecast for the rest of the run: for the

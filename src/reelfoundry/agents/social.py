@@ -166,7 +166,7 @@ def post_md(d: PostDraft, source: str, cover: str | None, log: list[str]) -> str
         "## Cover",
         "",
         f"- {cover or 'no cover frame: the reel could not be read'}: frame from "
-        f"{d.cover_shot_id}" + (f" ({d.cover_reason})" if d.cover_reason else ""),
+        f"{d.cover_shot_id}" + (f" ({d.cover_reason.rstrip('.')})" if d.cover_reason else ""),
         "- 1080×1920. The profile grid crops it to 4:5, so it keeps to the middle.",
         "",
         "## Before you post",
