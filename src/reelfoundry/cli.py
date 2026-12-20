@@ -9,14 +9,14 @@ from typing import Annotated
 import typer
 from dotenv import load_dotenv
 
-from reelforge.app import AGENT_ERRORS, build_orchestrator
-from reelforge.config import load_config
-from reelforge.models import GATES, Stage
-from reelforge.studio import Studio
+from reelfoundry.app import AGENT_ERRORS, build_orchestrator
+from reelfoundry.config import load_config
+from reelfoundry.models import GATES, Stage
+from reelfoundry.studio import Studio
 
 load_dotenv()  # API keys from .env (never printed)
 
-app = typer.Typer(help="ReelForge: story brief → Instagram reel", no_args_is_help=True)
+app = typer.Typer(help="ReelFoundry: story brief → Instagram reel", no_args_is_help=True)
 
 
 StudioOpt = Annotated[
@@ -171,8 +171,8 @@ def clip(
     The story's stage and shot status don't change; the clip is cached, so the full run
     later reuses it for free.
     """
-    from reelforge.agents.animator import Animator
-    from reelforge.agents.base import StepContext
+    from reelfoundry.agents.animator import Animator
+    from reelfoundry.agents.base import StepContext
 
     s = Studio(studio)
     name = s.resolve_story(story)
@@ -206,8 +206,8 @@ def watch(
     config: ConfigOpt = Path("config/pipeline.yaml"),
 ) -> None:
     """Run a story as soon as its brief.md is saved (up to gate 1; never approves)."""
-    from reelforge.watch import BriefWatcher
-    from reelforge.watch import watch as watch_loop
+    from reelfoundry.watch import BriefWatcher
+    from reelfoundry.watch import watch as watch_loop
 
     def run_story(name: str) -> None:
         typer.echo(f"{name}: brief saved, running{' (dry run)' if dry_run else ''}…")

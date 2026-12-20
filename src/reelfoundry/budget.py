@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from reelforge.config import Config
-from reelforge.models import StoryState
+from reelfoundry.config import Config
+from reelfoundry.models import StoryState
 
 
 class BudgetExceeded(RuntimeError):

@@ -18,13 +18,13 @@ import re
 import shutil
 from pathlib import Path
 
-from reelforge.agents.art_director import SHEET_SECTIONS, revision_notes, slugify, style_text
-from reelforge.agents.base import StepContext
-from reelforge.budget import check_budget
-from reelforge.models import Shot, SpokenLine, Storyboard
-from reelforge.providers import ffmpeg
-from reelforge.providers.cache import FileCache, content_hash
-from reelforge.providers.video import (
+from reelfoundry.agents.art_director import SHEET_SECTIONS, revision_notes, slugify, style_text
+from reelfoundry.agents.base import StepContext
+from reelfoundry.budget import check_budget
+from reelfoundry.models import Shot, SpokenLine, Storyboard
+from reelfoundry.providers import ffmpeg
+from reelfoundry.providers.cache import FileCache, content_hash
+from reelfoundry.providers.video import (
     GeminiTranscriber,
     OmniVideoProvider,
     Transcriber,

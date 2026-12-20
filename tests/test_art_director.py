@@ -3,15 +3,15 @@ from dataclasses import replace
 
 import pytest
 
-from reelforge.agents import fake_agents
-from reelforge.agents.art_director import ArtDirector, ArtDirectorError, sheet_prompt, style_text
-from reelforge.agents.base import StepContext
-from reelforge.agents.fake import FakeStoryDirector
-from reelforge.budget import BudgetExceeded
-from reelforge.models import Stage
-from reelforge.orchestrator import Orchestrator
-from reelforge.providers.cache import content_hash
-from reelforge.providers.gemini_image import (
+from reelfoundry.agents import fake_agents
+from reelfoundry.agents.art_director import ArtDirector, ArtDirectorError, sheet_prompt, style_text
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.fake import FakeStoryDirector
+from reelfoundry.budget import BudgetExceeded
+from reelfoundry.models import Stage
+from reelfoundry.orchestrator import Orchestrator
+from reelfoundry.providers.cache import content_hash
+from reelfoundry.providers.gemini_image import (
     FakeImageProvider,
     GeminiImageProvider,
     ImageGenError,
@@ -198,7 +198,7 @@ def test_real_client_is_blocked_in_tests():
 def test_missing_api_key_gives_clear_error(monkeypatch):
     import importlib
 
-    from reelforge.providers import gemini_image
+    from reelfoundry.providers import gemini_image
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
@@ -213,7 +213,7 @@ def test_non_png_response_is_converted():
 
     from PIL import Image
 
-    from reelforge.providers.gemini_image import _as_png
+    from reelfoundry.providers.gemini_image import _as_png
 
     buf = io.BytesIO()
     Image.new("RGB", (4, 4)).save(buf, "JPEG")

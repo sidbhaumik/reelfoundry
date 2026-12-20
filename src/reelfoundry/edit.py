@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from reelforge.config import Config
-from reelforge.models import (
+from reelfoundry.config import Config
+from reelfoundry.models import (
     EdlCaption,
     EdlClip,
     EdlDraft,

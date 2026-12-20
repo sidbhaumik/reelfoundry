@@ -12,12 +12,12 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from reelforge.agents.base import AgentSet, StepContext
-from reelforge.agents.render import brief_questions_markdown, storyboard_markdown
-from reelforge.brief import parse_brief
-from reelforge.models import Shot, SpokenLine, Storyboard
-from reelforge.planning import check_storyboard, plan_durations
-from reelforge.studio import write_json
+from reelfoundry.agents.base import AgentSet, StepContext
+from reelfoundry.agents.render import brief_questions_markdown, storyboard_markdown
+from reelfoundry.brief import parse_brief
+from reelfoundry.models import Shot, SpokenLine, Storyboard
+from reelfoundry.planning import check_storyboard, plan_durations
+from reelfoundry.studio import write_json
 
 PALETTE = ["#F4A261", "#2A9D8F", "#E76F51", "#264653", "#E9C46A", "#8AB17D", "#B56576"]
 

@@ -9,8 +9,8 @@ from __future__ import annotations
 import math
 import re
 
-from reelforge.config import Config
-from reelforge.models import Brief, Storyboard
+from reelfoundry.config import Config
+from reelfoundry.models import Brief, Storyboard
 
 _QUICK = re.compile(
     r"comed|slapstick|(quick|fast|rapid|snappy)[- ]?(cut|edit|pac)|fast[- ]paced", re.I

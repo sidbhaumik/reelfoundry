@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from reelforge.config import Config
-from reelforge.models import ReviewPlan, StoryState
-from reelforge.studio import StoryPaths
+from reelfoundry.config import Config
+from reelfoundry.models import ReviewPlan, StoryState
+from reelfoundry.studio import StoryPaths
 
 
 @dataclass

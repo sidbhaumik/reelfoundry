@@ -17,7 +17,7 @@ before code is written. Commit after each phase.
 **Why first:** you get the whole pipeline running end-to-end for $0 before any AI is added.
 
 ### Phase 2 — Agent 1: Story Director (≈1–1.5 hrs)
-> Build the real Story Director in `src/reelforge/agents/story_director.py`, implementing the
+> Build the real Story Director in `src/reelfoundry/agents/story_director.py`, implementing the
 > `StoryDirector` protocol in `agents/base.py` (same contract as `FakeStoryDirector`).
 > Look up the current Claude Agent SDK docs first. Requirements:
 > - Reuse `parse_brief()`; if it reports problems, write questions.md and return False —

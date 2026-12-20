@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from reelforge.models import GATES, Stage
-from reelforge.studio import Studio
+from reelfoundry.models import GATES, Stage
+from reelfoundry.studio import Studio
 
 WAITING = set(GATES) | {Stage.NEEDS_INPUT}
 

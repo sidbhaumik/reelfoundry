@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from reelforge.brief import parse_brief
+from reelfoundry.brief import parse_brief
 from tests.conftest import ROOT, SAMPLE_BRIEF
 
 

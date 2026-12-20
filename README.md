@@ -1,4 +1,4 @@
-# ReelForge: story brief to Instagram reel
+# ReelFoundry: story brief to Instagram reel
 
 A multi-agent pipeline that turns a rough story brief into a finished, voiced, captioned
 9:16 Instagram reel with consistent characters. You stay in charge at three approval gates.

@@ -17,13 +17,13 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from reelforge.agents.base import StepContext
-from reelforge.agents.render import brief_questions_markdown, storyboard_markdown
-from reelforge.brief import parse_brief
-from reelforge.budget import check_budget
-from reelforge.models import Brief, Storyboard
-from reelforge.planning import check_storyboard, plan_durations, shot_range, wants_quick_cuts
-from reelforge.studio import write_json
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.render import brief_questions_markdown, storyboard_markdown
+from reelfoundry.brief import parse_brief
+from reelfoundry.budget import check_budget
+from reelfoundry.models import Brief, Storyboard
+from reelfoundry.planning import check_storyboard, plan_durations, shot_range, wants_quick_cuts
+from reelfoundry.studio import write_json
 
 NO_MUSIC = "no background music"
 _COMMENT = re.compile(r"<!--.*?-->", re.S)

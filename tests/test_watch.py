@@ -1,7 +1,7 @@
 """Phase 8: saving a brief starts its story (debounced, never past a gate)."""
 
-from reelforge.models import Stage
-from reelforge.watch import BriefWatcher
+from reelfoundry.models import Stage
+from reelfoundry.watch import BriefWatcher
 
 STORY = "bulldog-vs-cat"
 
@@ -73,7 +73,7 @@ def test_cli_watch_runs_a_saved_brief(studio, monkeypatch):
     """`reel watch --dry-run` wires the watcher to the orchestrator (loop replaced)."""
     from typer.testing import CliRunner
 
-    from reelforge.cli import app
+    from reelfoundry.cli import app
     from tests.conftest import ROOT
 
     def one_pass(w, echo):
@@ -83,7 +83,7 @@ def test_cli_watch_runs_a_saved_brief(studio, monkeypatch):
         clock.t = 10.0
         w.tick()
 
-    monkeypatch.setattr("reelforge.watch.watch", one_pass)
+    monkeypatch.setattr("reelfoundry.watch.watch", one_pass)
     cfg = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     r = CliRunner().invoke(app, ["watch", "--dry-run", *cfg])
     assert r.exit_code == 0, r.output

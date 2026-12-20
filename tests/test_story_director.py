@@ -4,16 +4,16 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from reelforge.agents.base import StepContext
-from reelforge.agents.story_director import (
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.story_director import (
     NO_MUSIC,
     LLMResult,
     StoryDirector,
     StoryDirectorError,
     load_character,
 )
-from reelforge.budget import BudgetExceeded
-from reelforge.models import Stage, Storyboard
+from reelfoundry.budget import BudgetExceeded
+from reelfoundry.models import Stage, Storyboard
 
 STORY = "bulldog-vs-cat"
 BRUTUS_VOICE = "Gender / age feel: male, middle-aged; Accent: Southern US drawl; Texture: gravelly"
@@ -198,8 +198,8 @@ def test_budget_guard_blocks_call(ctx):
 
 
 def test_cli_real_mode_reaches_gate_3(studio, config, monkeypatch):
-    from reelforge.cli import app
-    from reelforge.providers.gemini_image import FakeImageProvider
+    from reelfoundry.cli import app
+    from reelfoundry.providers.gemini_image import FakeImageProvider
     from tests.conftest import ROOT
 
     test_lib = studio.paths(STORY).library
@@ -207,26 +207,27 @@ def test_cli_real_mode_reaches_gate_3(studio, config, monkeypatch):
         (test_lib / name).mkdir(parents=True)
         (test_lib / name / "description.md").write_text(text)
     monkeypatch.setattr(
-        "reelforge.agents.story_director.call_claude", FakeLLM(good_output(), cost=0.07)
+        "reelfoundry.agents.story_director.call_claude", FakeLLM(good_output(), cost=0.07)
     )
     monkeypatch.setattr(
-        "reelforge.agents.art_director.GeminiImageProvider",
+        "reelfoundry.agents.art_director.GeminiImageProvider",
         lambda model: FakeImageProvider(model=model),
     )
     monkeypatch.setattr(
-        "reelforge.agents.keyframe_judge.call_claude_vision",
+        "reelfoundry.agents.keyframe_judge.call_claude_vision",
         lambda *a: LLMResult(data={"pick": 1, "reason": "ok", "scores": []}, cost_usd=0.01),
     )
-    from reelforge.providers.video import FakeTranscriber, FakeVideoProvider
+    from reelfoundry.providers.video import FakeTranscriber, FakeVideoProvider
 
     monkeypatch.setattr(
-        "reelforge.agents.animator.OmniVideoProvider", lambda model: FakeVideoProvider(model=model)
+        "reelfoundry.agents.animator.OmniVideoProvider",
+        lambda model: FakeVideoProvider(model=model),
     )
     monkeypatch.setattr(
-        "reelforge.agents.animator.GeminiTranscriber", lambda model: FakeTranscriber(model=model)
+        "reelfoundry.agents.animator.GeminiTranscriber", lambda model: FakeTranscriber(model=model)
     )
     monkeypatch.setattr(  # unusable edit list twice → the default edit is rendered
-        "reelforge.agents.editor.call_claude", lambda *a: LLMResult(data=None, cost_usd=0.01)
+        "reelfoundry.agents.editor.call_claude", lambda *a: LLMResult(data=None, cost_usd=0.01)
     )
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     runner = CliRunner()
@@ -261,7 +262,7 @@ def test_cli_real_mode_reaches_gate_3(studio, config, monkeypatch):
 
 
 def test_connector_warning_is_hidden(capsys):
-    from reelforge.agents.story_director import forward_stderr
+    from reelfoundry.agents.story_director import forward_stderr
 
     forward_stderr("⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY is set\n")
     forward_stderr("real problem\n")

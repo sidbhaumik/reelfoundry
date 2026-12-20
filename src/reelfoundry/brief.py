@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from reelforge.models import Brief, CharacterRef
+from reelfoundry.models import Brief, CharacterRef
 
 # heading text (lowercased, without '*') -> Brief field
 HEADINGS = {

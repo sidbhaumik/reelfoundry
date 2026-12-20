@@ -6,16 +6,16 @@ from datetime import timedelta
 
 from typer.testing import CliRunner
 
-from reelforge.agents import fake_agents
-from reelforge.agents.animator import Animator
-from reelforge.agents.base import StepContext
-from reelforge.agents.fake import FakeStoryDirector
-from reelforge.agents.reviewer import Reviewer, estimate_cost, normalize, regex_plan
-from reelforge.agents.story_director import LLMResult, StoryDirectorError
-from reelforge.cli import app
-from reelforge.models import CostEntry, ReviewPlan, Revision, ShotRedo, Stage, Storyboard
-from reelforge.orchestrator import Orchestrator, summary_md
-from reelforge.providers.video import FakeVideoProvider
+from reelfoundry.agents import fake_agents
+from reelfoundry.agents.animator import Animator
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.fake import FakeStoryDirector
+from reelfoundry.agents.reviewer import Reviewer, estimate_cost, normalize, regex_plan
+from reelfoundry.agents.story_director import LLMResult, StoryDirectorError
+from reelfoundry.cli import app
+from reelfoundry.models import CostEntry, ReviewPlan, Revision, ShotRedo, Stage, Storyboard
+from reelfoundry.orchestrator import Orchestrator, summary_md
+from reelfoundry.providers.video import FakeVideoProvider
 
 from .conftest import ROOT
 from .test_animator import _png

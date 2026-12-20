@@ -17,15 +17,22 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from reelforge.agents import story_director as sd
-from reelforge.agents.base import StepContext
-from reelforge.agents.story_director import LLMCall, LLMResult, StoryDirectorError
-from reelforge.budget import check_budget
-from reelforge.config import Config
-from reelforge.edit import caption_window, check_edl, default_edl, placed, speech_window, total_sec
-from reelforge.models import Edl, EdlDraft, Storyboard
-from reelforge.providers import ffmpeg
-from reelforge.providers.captions import caption_png
+from reelfoundry.agents import story_director as sd
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.story_director import LLMCall, LLMResult, StoryDirectorError
+from reelfoundry.budget import check_budget
+from reelfoundry.config import Config
+from reelfoundry.edit import (
+    caption_window,
+    check_edl,
+    default_edl,
+    placed,
+    speech_window,
+    total_sec,
+)
+from reelfoundry.models import Edl, EdlDraft, Storyboard
+from reelfoundry.providers import ffmpeg
+from reelfoundry.providers.captions import caption_png
 
 MUSIC_EXTS = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg"}
 

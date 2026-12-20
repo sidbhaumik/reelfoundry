@@ -15,10 +15,10 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
-from reelforge.app import AGENT_ERRORS, build_orchestrator
-from reelforge.models import Stage
-from reelforge.review import gate_view, story_rows
-from reelforge.studio import Studio
+from reelfoundry.app import AGENT_ERRORS, build_orchestrator
+from reelfoundry.models import Stage
+from reelfoundry.review import gate_view, story_rows
+from reelfoundry.studio import Studio
 
 load_dotenv()  # API keys for real runs (never shown)
 
@@ -34,7 +34,7 @@ def _args() -> tuple[Path, Path]:
 STUDIO, CONFIG = _args()
 studio = Studio(STUDIO)
 
-st.set_page_config(page_title="ReelForge review", layout="wide")
+st.set_page_config(page_title="ReelFoundry review", layout="wide")
 
 
 def act(label: str, fn, *args):
@@ -53,7 +53,7 @@ def act(label: str, fn, *args):
 # ---------- sidebar: stories ----------
 
 rows = story_rows(studio)
-st.sidebar.title("ReelForge")
+st.sidebar.title("ReelFoundry")
 st.sidebar.caption(f"Studio: {STUDIO}")
 if not rows:
     st.sidebar.info("No stories yet: `reel new <name>` creates a brief.")

@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from reelforge.models import Stage
-from reelforge.review import gate_view, story_rows
+from reelfoundry.models import Stage
+from reelfoundry.review import gate_view, story_rows
 
 from .conftest import ROOT
 
 STORY = "bulldog-vs-cat"
-PAGE = ROOT / "src" / "reelforge" / "review_app.py"
+PAGE = ROOT / "src" / "reelfoundry" / "review_app.py"
 
 
 def test_views_follow_the_gates(orch, studio):

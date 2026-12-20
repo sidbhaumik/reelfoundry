@@ -1,7 +1,7 @@
 import pytest
 
-from reelforge.models import Stage
-from reelforge.orchestrator import PipelineError
+from reelfoundry.models import Stage
+from reelfoundry.orchestrator import PipelineError
 
 STORY = "bulldog-vs-cat"
 

@@ -13,13 +13,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from reelforge.agents.base import StepContext
-from reelforge.agents.keyframe_judge import JudgeError, VisionCall, judge
-from reelforge.agents.story_director import _COMMENT, _md_section, load_character
-from reelforge.budget import check_budget
-from reelforge.models import Shot, Storyboard, StoryState
-from reelforge.providers.cache import FileCache, content_hash
-from reelforge.providers.gemini_image import GeminiImageProvider, ImageProvider
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.keyframe_judge import JudgeError, VisionCall, judge
+from reelfoundry.agents.story_director import _COMMENT, _md_section, load_character
+from reelfoundry.budget import check_budget
+from reelfoundry.models import Shot, Storyboard, StoryState
+from reelfoundry.providers.cache import FileCache, content_hash
+from reelfoundry.providers.gemini_image import GeminiImageProvider, ImageProvider
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 

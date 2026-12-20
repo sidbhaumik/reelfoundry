@@ -33,20 +33,20 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `pytest`, `ruff`
 
 ## Layout
-- `src/reelforge/models.py` — Stage, Brief, Shot, SpokenLine, Storyboard, StoryState (pydantic)
-- `src/reelforge/brief.py` — parses brief.md · `planning.py` — shot durations + storyboard rules
-- `src/reelforge/studio.py` — folder layout + state persistence (`studio/_state/<story>.json`)
-- `src/reelforge/budget.py` — budget guard (call before every paid request)
-- `src/reelforge/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
+- `src/reelfoundry/models.py` — Stage, Brief, Shot, SpokenLine, Storyboard, StoryState (pydantic)
+- `src/reelfoundry/brief.py` — parses brief.md · `planning.py` — shot durations + storyboard rules
+- `src/reelfoundry/studio.py` — folder layout + state persistence (`studio/_state/<story>.json`)
+- `src/reelfoundry/budget.py` — budget guard (call before every paid request)
+- `src/reelfoundry/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
   Animator, Editor) · `agents/fake.py` — dry-run agents. Real agents go in new modules
   (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`, `reviewer.py` for
   gate-3 notes) and are wired in `cli.real_agents()`
-- `src/reelforge/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
+- `src/reelfoundry/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
-- `src/reelforge/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
-- `src/reelforge/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `clip`, `watch`, `review`
-- `src/reelforge/app.py` — agent wiring shared by the CLI, watcher and review page
-- `src/reelforge/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page (`uv sync --extra ui`)
+- `src/reelfoundry/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
+- `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `clip`, `watch`, `review`
+- `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and review page
+- `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page (`uv sync --extra ui`)
 - `config/pipeline.yaml` — models, budgets, reel defaults
 - `studio/` — the stage folders (user-visible). `studio/characters/` = reusable character library.
 

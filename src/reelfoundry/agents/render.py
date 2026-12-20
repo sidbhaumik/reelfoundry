@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from reelforge.models import Shot, Storyboard
+from reelfoundry.models import Shot, Storyboard
 
 
 def _cell(text: str) -> str:

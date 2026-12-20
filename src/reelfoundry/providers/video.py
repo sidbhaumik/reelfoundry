@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from reelforge.providers import gemini_image
-from reelforge.providers.gemini_image import _mime, is_quota_error, quota_hint
+from reelfoundry.providers import gemini_image
+from reelfoundry.providers.gemini_image import _mime, is_quota_error, quota_hint
 
 VIDEO_TIMEOUT_MS = 600_000  # one clip can take several minutes; never wait forever
 

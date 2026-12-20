@@ -5,14 +5,14 @@ import shutil
 import pytest
 from PIL import Image
 
-from reelforge.agents.art_director import ArtDirectorError, KeyframeArtist, keyframe_prompt
-from reelforge.agents.base import StepContext
-from reelforge.agents.fake import FakeStoryDirector
-from reelforge.agents.keyframe_judge import build_content
-from reelforge.agents.story_director import LLMResult
-from reelforge.budget import BudgetExceeded
-from reelforge.models import Revision, Storyboard
-from reelforge.providers.gemini_image import FakeImageProvider
+from reelfoundry.agents.art_director import ArtDirectorError, KeyframeArtist, keyframe_prompt
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.fake import FakeStoryDirector
+from reelfoundry.agents.keyframe_judge import build_content
+from reelfoundry.agents.story_director import LLMResult
+from reelfoundry.budget import BudgetExceeded
+from reelfoundry.models import Revision, Storyboard
+from reelfoundry.providers.gemini_image import FakeImageProvider
 
 from .conftest import ROOT
 

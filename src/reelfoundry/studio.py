@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from reelforge.models import StoryState, now
+from reelfoundry.models import StoryState, now
 
 STAGE_DIRS = {
     "draft": "00_draft_storyboard",

@@ -6,11 +6,11 @@ import shutil
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from reelforge.agents.base import AgentSet, StepContext
-from reelforge.agents.reviewer import estimate_cost, plan_md, regex_plan
-from reelforge.config import Config
-from reelforge.models import GATES, ReviewPlan, Revision, Stage, Storyboard, StoryState, now
-from reelforge.studio import Studio
+from reelfoundry.agents.base import AgentSet, StepContext
+from reelfoundry.agents.reviewer import estimate_cost, plan_md, regex_plan
+from reelfoundry.config import Config
+from reelfoundry.models import GATES, ReviewPlan, Revision, Stage, Storyboard, StoryState, now
+from reelfoundry.studio import Studio
 
 
 class PipelineError(RuntimeError):

@@ -1,6 +1,6 @@
 from typer.testing import CliRunner
 
-from reelforge.cli import app
+from reelfoundry.cli import app
 from tests.conftest import ROOT
 
 runner = CliRunner()

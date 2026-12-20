@@ -15,8 +15,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from reelforge.agents.story_director import LLMResult, forward_stderr
-from reelforge.models import Shot
+from reelfoundry.agents.story_director import LLMResult, forward_stderr
+from reelfoundry.models import Shot
 
 JUDGE_MAX_PX = 1024  # longest side of each image sent to Claude
 

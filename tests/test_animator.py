@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 from typer.testing import CliRunner
 
-from reelforge.agents.animator import (
+from reelfoundry.agents.animator import (
     NO_MUSIC,
     Animator,
     AnimatorError,
@@ -18,12 +18,12 @@ from reelforge.agents.animator import (
     video_prompt,
     voiced_lines,
 )
-from reelforge.agents.base import StepContext
-from reelforge.agents.fake import FakeStoryDirector
-from reelforge.budget import BudgetExceeded
-from reelforge.models import Shot, SpokenLine, Storyboard
-from reelforge.providers import ffmpeg
-from reelforge.providers.video import (
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.fake import FakeStoryDirector
+from reelfoundry.budget import BudgetExceeded
+from reelfoundry.models import Shot, SpokenLine, Storyboard
+from reelfoundry.providers import ffmpeg
+from reelfoundry.providers.video import (
     FakeTranscriber,
     FakeVideoProvider,
     OmniVideoProvider,
@@ -244,7 +244,7 @@ def test_quota_error_stops_without_fallback(ctx):
 
 
 def test_transcript_failure_keeps_take_1(ctx):
-    from reelforge.providers.video import VideoGenError
+    from reelfoundry.providers.video import VideoGenError
 
     class Broken(FakeTranscriber):
         def transcribe(self, clip):
@@ -281,9 +281,9 @@ def test_budget_guard_blocks_before_any_call(ctx):
 
 
 def test_orchestrator_keeps_failed_status(ctx, studio, config):
-    from reelforge.agents import fake_agents
-    from reelforge.models import Stage
-    from reelforge.orchestrator import Orchestrator
+    from reelfoundry.agents import fake_agents
+    from reelfoundry.models import Stage
+    from reelfoundry.orchestrator import Orchestrator
 
     agents = fake_agents()
     agents.animator = Animator(FakeVideoProvider(block=999), FakeTranscriber())
@@ -360,14 +360,14 @@ def test_ken_burns_command_shape(tmp_path):
 
 
 def test_cli_clip_makes_one_clip_without_moving_the_story(ctx, studio, monkeypatch):
-    from reelforge.cli import app
+    from reelfoundry.cli import app
 
     ctx.state.dry_run = False
     studio.save(ctx.state)
     video = FakeVideoProvider()
-    monkeypatch.setattr("reelforge.agents.animator.OmniVideoProvider", lambda model: video)
+    monkeypatch.setattr("reelfoundry.agents.animator.OmniVideoProvider", lambda model: video)
     monkeypatch.setattr(
-        "reelforge.agents.animator.GeminiTranscriber", lambda model: FakeTranscriber()
+        "reelfoundry.agents.animator.GeminiTranscriber", lambda model: FakeTranscriber()
     )
     shot = _with_lines(ctx)
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
@@ -381,7 +381,7 @@ def test_cli_clip_makes_one_clip_without_moving_the_story(ctx, studio, monkeypat
 
 
 def test_cli_clip_refuses_dry_run(ctx, studio):
-    from reelforge.cli import app
+    from reelfoundry.cli import app
 
     studio.save(ctx.state)  # fixture state is a dry run
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]

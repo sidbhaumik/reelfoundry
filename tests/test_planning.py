@@ -1,8 +1,8 @@
 import pytest
 
-from reelforge.budget import BudgetExceeded, check_budget
-from reelforge.models import Brief, CharacterRef, Shot, SpokenLine, Storyboard, StoryState
-from reelforge.planning import (
+from reelfoundry.budget import BudgetExceeded, check_budget
+from reelfoundry.models import Brief, CharacterRef, Shot, SpokenLine, Storyboard, StoryState
+from reelfoundry.planning import (
     check_storyboard,
     find_cuts,
     plan_durations,

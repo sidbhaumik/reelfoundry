@@ -17,14 +17,14 @@ from __future__ import annotations
 import json
 import re
 
-from reelforge.agents import story_director as sd
-from reelforge.agents.animator import voiced_lines
-from reelforge.agents.base import StepContext
-from reelforge.agents.story_director import LLMCall, LLMResult, StoryDirectorError
-from reelforge.budget import check_budget
-from reelforge.config import Config
-from reelforge.models import REDO_ORDER, ReviewPlan, ShotRedo, Storyboard
-from reelforge.providers.cache import FileCache, content_hash
+from reelfoundry.agents import story_director as sd
+from reelfoundry.agents.animator import voiced_lines
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.story_director import LLMCall, LLMResult, StoryDirectorError
+from reelfoundry.budget import check_budget
+from reelfoundry.config import Config
+from reelfoundry.models import REDO_ORDER, ReviewPlan, ShotRedo, Storyboard
+from reelfoundry.providers.cache import FileCache, content_hash
 
 
 def call_claude(system: str, prompt: str, schema: dict, model: str, max_turns: int) -> LLMResult:

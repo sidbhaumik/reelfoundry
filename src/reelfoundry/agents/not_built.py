@@ -7,7 +7,7 @@ keeps its approvals and resumes once the real agent lands.
 
 from __future__ import annotations
 
-from reelforge.orchestrator import PipelineError
+from reelfoundry.orchestrator import PipelineError
 
 
 class NotBuiltAgent:

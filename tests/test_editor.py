@@ -4,12 +4,12 @@ import shutil
 import pytest
 from PIL import Image
 
-from reelforge.agents.base import StepContext
-from reelforge.agents.editor import Editor, EditorError, build_prompt
-from reelforge.agents.fake import FakeStoryDirector
-from reelforge.agents.story_director import LLMResult, StoryDirectorError
-from reelforge.budget import BudgetExceeded
-from reelforge.edit import (
+from reelfoundry.agents.base import StepContext
+from reelfoundry.agents.editor import Editor, EditorError, build_prompt
+from reelfoundry.agents.fake import FakeStoryDirector
+from reelfoundry.agents.story_director import LLMResult, StoryDirectorError
+from reelfoundry.budget import BudgetExceeded
+from reelfoundry.edit import (
     caption_window,
     check_edl,
     default_edl,
@@ -17,9 +17,9 @@ from reelforge.edit import (
     speech_window,
     total_sec,
 )
-from reelforge.models import EdlCaption, EdlClip, EdlDraft, EdlMusic, Storyboard
-from reelforge.providers import ffmpeg
-from reelforge.providers.captions import caption_png
+from reelfoundry.models import EdlCaption, EdlClip, EdlDraft, EdlMusic, Storyboard
+from reelfoundry.providers import ffmpeg
+from reelfoundry.providers.captions import caption_png
 
 STORY = "bulldog-vs-cat"
 
@@ -184,10 +184,10 @@ def test_music_library_and_ducking(ctx, tmp_path, monkeypatch):
     lib.mkdir()
     (lib / "bed.mp3").write_bytes(b"x")
     (lib / "notes.txt").write_text("not music")
-    monkeypatch.setattr("reelforge.agents.editor.ffmpeg.probe_duration", lambda p: 30.0)
+    monkeypatch.setattr("reelfoundry.agents.editor.ffmpeg.probe_duration", lambda p: 30.0)
     seen = {}
     monkeypatch.setattr(
-        "reelforge.agents.editor.ffmpeg.render_cmd",
+        "reelfoundry.agents.editor.ffmpeg.render_cmd",
         lambda *a, **k: seen.update(k) or ["ffmpeg", str(a[2])],
     )
     good = _good(_sb(ctx), ctx.config) | {"music": {"track": "bed.mp3", "gain_db": -20}}
@@ -285,7 +285,7 @@ def test_fake_text_never_reaches_shell(ctx, monkeypatch):
     good = _good(_sb(ctx), ctx.config)
     good["notes"] = "; rm -rf / #"
     seen = []
-    monkeypatch.setattr("reelforge.providers.ffmpeg.run", lambda cmd: seen.append(cmd))
+    monkeypatch.setattr("reelfoundry.providers.ffmpeg.run", lambda cmd: seen.append(cmd))
     Editor(FakeLLM(good)).run(ctx, 1)
     assert seen and all("rm -rf" not in arg for cmd in seen for arg in cmd)
     shutil.rmtree(ctx.paths.review)

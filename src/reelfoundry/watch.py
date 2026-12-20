@@ -13,8 +13,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from reelforge.models import Stage
-from reelforge.studio import STAGE_DIRS, Studio
+from reelfoundry.models import Stage
+from reelfoundry.studio import STAGE_DIRS, Studio
 
 RUNNABLE = (Stage.DRAFT, Stage.NEEDS_INPUT)
 
