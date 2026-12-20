@@ -162,11 +162,12 @@ class Animator:
         by_id = {s.id: s for s in sb.shots}
         report_file = p.clips / "clips.json"
         report = json.loads(report_file.read_text()) if report_file.exists() else {}
+        order = [s.id for s in sb.shots]
         for sid in shot_ids:
             report[sid] = self._shot(ctx, by_id[sid])
-            report_file.parent.mkdir(parents=True, exist_ok=True)
-            report_file.write_text(json.dumps(report, indent=2) + "\n")  # after every paid shot
-        (p.clips / "clips.md").write_text(clips_md(report, [s.id for s in sb.shots]))
+            report_file.parent.mkdir(parents=True, exist_ok=True)  # after every paid shot, so a
+            report_file.write_text(json.dumps(report, indent=2) + "\n")  # stopped run still
+            (p.clips / "clips.md").write_text(clips_md(report, order))  # shows what it made
 
     # ---------- one shot ----------
 

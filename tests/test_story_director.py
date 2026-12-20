@@ -197,7 +197,7 @@ def test_budget_guard_blocks_call(ctx):
     assert llm.calls == []
 
 
-def test_cli_real_mode_stops_after_clips(studio, config, monkeypatch):
+def test_cli_real_mode_reaches_gate_3(studio, config, monkeypatch):
     from reelforge.cli import app
     from reelforge.providers.gemini_image import FakeImageProvider
     from tests.conftest import ROOT
@@ -225,6 +225,9 @@ def test_cli_real_mode_stops_after_clips(studio, config, monkeypatch):
     monkeypatch.setattr(
         "reelforge.agents.animator.GeminiTranscriber", lambda model: FakeTranscriber(model=model)
     )
+    monkeypatch.setattr(  # unusable edit list twice → the default edit is rendered
+        "reelforge.agents.editor.call_claude", lambda *a: LLMResult(data=None, cost_usd=0.01)
+    )
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     runner = CliRunner()
 
@@ -240,10 +243,13 @@ def test_cli_real_mode_stops_after_clips(studio, config, monkeypatch):
     assert any(e.agent == "art_director" for e in st.cost_log)
 
     r = runner.invoke(app, ["approve", STORY, *args])
-    assert r.exit_code != 0 and "not built yet" in r.output  # editor lands in Phase 6
+    assert r.exit_code == 0, r.output
     st = studio.load(STORY)
-    assert st.stage == Stage.CLIPS_READY
+    assert st.stage == Stage.IN_REVIEW and st.reel_version == 1
     assert all(v == "CLIP_DONE" for v in st.shots.values())
+    review = studio.paths(STORY).review
+    assert (review / "reel_v1.mp4").exists() and (review / "edl_v1.json").exists()
+    assert "default" in (review / "review_v1.md").read_text()
     assert (studio.paths(STORY).shots / "shot_01.png").exists()
     assert (studio.paths(STORY).clips / "shot_01.mp4").exists()
     assert any(e.agent == "keyframe_judge" for e in st.cost_log)

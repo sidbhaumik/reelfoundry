@@ -143,3 +143,43 @@ class StoryState(BaseModel):
     def add_cost(self, agent: str, item: str, usd: float) -> None:
         self.cost_log.append(CostEntry(agent=agent, item=item, usd=usd))
         self.cost_usd = round(self.cost_usd + usd, 4)
+
+
+# ---------- Edit Decision List (Editor → FFmpeg renderer) ----------
+
+
+class EdlClip(BaseModel):
+    shot_id: str
+    in_sec: float = Field(ge=0, description="trim start, in the clip's own time")
+    out_sec: float = Field(gt=0, description="trim end, in the clip's own time")
+    transition: Literal["cut", "crossfade"] = Field(
+        "cut", description="how this clip joins the NEXT one (the last clip must be cut)"
+    )
+    transition_sec: float = Field(0, ge=0, description="crossfade length; 0 for a cut")
+
+
+class EdlCaption(BaseModel):
+    shot_id: str
+    text: str = Field(description="verbatim storyboard line text or shot caption")
+    start_sec: float = Field(ge=0, description="in the clip's own (untrimmed) time")
+    end_sec: float = Field(gt=0, description="in the clip's own (untrimmed) time")
+
+
+class EdlMusic(BaseModel):
+    track: str = Field(description="file name in the music library")
+    start_offset_sec: float = Field(0, ge=0, description="where in the track to start")
+    gain_db: float = Field(-18, description="music bed level before ducking")
+
+
+class EdlDraft(BaseModel):
+    """What the Editor decides; code checks it and the renderer turns it into FFmpeg."""
+
+    clips: list[EdlClip] = Field(min_length=1)
+    captions: list[EdlCaption] = []
+    music: EdlMusic | None = None
+    notes: str = ""
+
+
+class Edl(EdlDraft):
+    version: int
+    source: Literal["claude", "default"] = "claude"

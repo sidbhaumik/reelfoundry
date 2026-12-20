@@ -29,12 +29,14 @@ def no_paid_calls(monkeypatch):
     monkeypatch.setattr("reelforge.agents.story_director._acall", _blocked)
     monkeypatch.setattr("reelforge.agents.keyframe_judge.call_claude_vision", _blocked)
     monkeypatch.setattr("reelforge.agents.keyframe_judge._acall", _blocked)
+    monkeypatch.setattr("reelforge.agents.editor.call_claude", _blocked)
 
     def _blocked_image(*a, **k):
         raise AssertionError("test tried to make a real Gemini image call — use FakeImageProvider")
 
     monkeypatch.setattr("reelforge.providers.gemini_image._make_client", _blocked_image)
     monkeypatch.setattr("reelforge.providers.ffmpeg.run", _no_ffmpeg)
+    monkeypatch.setattr("reelforge.providers.ffmpeg.capture", lambda cmd: "")
 
 
 def _no_ffmpeg(cmd):

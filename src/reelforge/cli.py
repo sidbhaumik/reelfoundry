@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from reelforge.agents import AgentSet, fake_agents
 from reelforge.agents.animator import AnimatorError
 from reelforge.agents.art_director import ArtDirectorError
+from reelforge.agents.editor import EditorError
 from reelforge.agents.story_director import StoryDirectorError
 from reelforge.budget import BudgetExceeded
 from reelforge.config import load_config
@@ -34,6 +35,7 @@ AGENT_ERRORS = (
     ImageGenError,
     AnimatorError,
     VideoGenError,
+    EditorError,
     FFmpegError,
 )
 
@@ -59,10 +61,10 @@ NEXT_STEP = {
 
 
 def real_agents() -> AgentSet:
-    """Real agents built so far; later stages stop with a 'not built yet' error."""
+    """The real (paid) agent for every stage."""
     from reelforge.agents.animator import Animator
     from reelforge.agents.art_director import ArtDirector, KeyframeArtist
-    from reelforge.agents.not_built import NotBuiltAgent
+    from reelforge.agents.editor import Editor
     from reelforge.agents.story_director import StoryDirector
 
     return AgentSet(
@@ -70,7 +72,7 @@ def real_agents() -> AgentSet:
         character_artist=ArtDirector(),
         shot_artist=KeyframeArtist(),
         animator=Animator(),
-        editor=NotBuiltAgent("Editor", 6),
+        editor=Editor(),
     )
 
 

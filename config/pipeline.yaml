@@ -72,6 +72,22 @@ elevenlabs:                    # only used in elevenlabs / hybrid modes
     narrator: ""
     Brutus: ""
 
+editor:
+  est_cost_usd: 0.10           # budget-guard estimate per Claude call (actual cost is logged)
+  max_turns: 4
+  max_crossfade_sec: 0.3
+  min_clip_sec: 1.0            # the shortest piece of a clip the edit may keep
+
+captions:
+  enabled: true                # one burned-in caption per spoken line
+  font: ""                     # .ttf/.ttc path; empty = first system font found (Arial Bold, DejaVu…)
+  size_px: 72
+  bottom_pct: 0.80             # caption's bottom edge as a share of frame height (clear of Instagram's buttons)
+  min_sec: 1.0
+
 music:
-  library_dir: assets/music    # put licensed / royalty-free tracks here
-  duck_db: -12
+  library_dir: assets/music    # put licensed / royalty-free tracks here (never downloaded)
+  gain_db: -18                 # default bed level (Claude may choose -30..-6)
+  duck_db: -12                 # extra reduction while a line is spoken
+  duck_ramp_sec: 0.2
+  fade_out_sec: 1.5
