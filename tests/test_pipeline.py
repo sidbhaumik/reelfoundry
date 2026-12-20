@@ -93,3 +93,14 @@ def test_incomplete_brief_needs_input(orch, studio):
 def test_approve_when_not_at_gate_fails(orch):
     with pytest.raises(PipelineError):
         orch.approve(STORY)
+
+
+def test_dry_run_never_hijacks_a_real_run(orch, studio):
+    st = studio.load(STORY)
+    st.stage, st.dry_run, st.cost_usd = Stage.STORYBOARD_APPROVED, False, 0.12
+    studio.save(st)
+    with pytest.raises(PipelineError, match="real run"):
+        orch.run(STORY, dry_run=True)
+    after = studio.load(STORY)
+    assert after.dry_run is False and after.stage == Stage.STORYBOARD_APPROVED
+    assert not studio.paths(STORY).characters.exists()  # no placeholders written

@@ -22,8 +22,8 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 ## Stack
 - Python 3.11+, `uv` (`uv sync`, `uv run ...`)
 - Claude Agent SDK (`claude-agent-sdk`) for Agents 1 and 4
-- `google-genai` SDK for Gemini image (latest Nano Banana) and video (Gemini Omni Flash by
-  default, Veo as alternate). **All model IDs live in `config/pipeline.yaml`** — never hardcode them
+- `google-genai` SDK for Gemini image (latest Nano Banana) and video (Gemini Omni Flash;
+  no alternate yet: Veo 3.1 on the Gemini API was shut down 2026-10-22). **All model IDs live in `config/pipeline.yaml`** — never hardcode them
 - Audio: **native video-model audio by default** (dialogue, narration, SFX generated with each clip).
   `elevenlabs` is an optional extra (`uv sync --extra elevenlabs`), used only when
   `audio.mode` is `elevenlabs` or `hybrid` in `config/pipeline.yaml`
@@ -40,7 +40,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
   Animator, Editor) · `agents/fake.py` — dry-run agents. Real agents go in new modules
   (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`) and are wired in
   `cli.real_agents()`
-- `src/reelforge/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni + Veo behind one interface), `ffmpeg.py`,
+- `src/reelforge/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelforge/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
 - `src/reelforge/cli.py` — `reel run`, `reel status`, `reel approve`, `reel reject`
@@ -56,7 +56,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
    `budget_usd` in config. Log actual cost per call in `state.json`.
 4. **Cache by content hash.** Same prompt + refs + params → reuse the existing file. Never pay twice.
 5. **Character consistency:** every shot image call AND every video call includes the approved
-   character sheet(s) and `style_guide.md` as references (Omni accepts up to 5 reference images).
+   character sheet(s) and `style_guide.md` as references (video calls: keyframe + sheets, at most `video.max_images` images).
 6. **LLM decides, code renders.** The Editor writes an Edit Decision List (JSON); FFmpeg
    renders it deterministically. No LLM-generated shell commands.
 7. **Secrets only in `.env`** (GEMINI_API_KEY, ANTHROPIC_API_KEY; ELEVENLABS_API_KEY only if

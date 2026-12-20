@@ -29,6 +29,13 @@ class Orchestrator:
         paths = self.studio.paths(story)
         if not paths.brief.exists():
             raise PipelineError(f"no brief at {paths.brief}")
+        if dry_run and not state.dry_run and state.stage != Stage.DRAFT:
+            # flipping a real run to dry would mix placeholder files into real work
+            raise PipelineError(
+                f"{story} is a real run (at {state.stage.value}, ${state.cost_usd:.2f} spent): "
+                "--dry-run would mix placeholders into it. For a free test, copy its brief to "
+                "a new story folder and dry-run that one."
+            )
         if dry_run is not None:
             state.dry_run = dry_run
         while True:

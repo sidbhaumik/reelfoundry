@@ -38,12 +38,14 @@ every shot names its characters, camera, action, mood, and duration.
    images. Up to N variants per shot (config); pick best by a Claude vision check against
    the shot description, keep the others in `variants/`.
 
-### Agent 3 — Animator (Gemini Omni Flash; Veo as alternate)
+### Agent 3 — Animator (Gemini Omni Flash)
+(Veo 3.1 was the planned alternate, but it was shut down on the Gemini API on 2026-10-22.)
 For each shot: generate a clip from the shot keyframe (first frame) plus character sheets as
 reference images (≤ 5 total), the shot's action + camera move, 9:16, duration from shots.json.
-**Continuity:** where consecutive shots share a scene, chain them with the previous
-generation as context (Omni's extend/previous-interaction feature) so lighting, setting and
-voices carry over; otherwise generate independently.
+**Continuity:** comes from the keyframes (each one is drawn with the previous shot's
+keyframe as a reference) plus the same character sheets and voice descriptions in every
+call. Omni's extend feature (`previous_interaction_id`) only continues the *same* clip, so it
+is not used to chain separate shots.
 Cache by content hash and keep the provider's interaction ID in state.json for later edits. **Audio mode `native` (default):** the prompt includes the
 shot's dialogue in quotes with speaker voice + delivery, SFX, ambience, and "no music".
 Mode `elevenlabs`: generate the clip with ambience/SFX only (or silent). Output
