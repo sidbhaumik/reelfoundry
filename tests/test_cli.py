@@ -1,3 +1,4 @@
+import typer
 from typer.testing import CliRunner
 
 from reelfoundry.cli import app
@@ -35,5 +36,5 @@ def test_app_starts_the_web_app_and_review_is_an_old_alias(monkeypatch):
     assert len(calls) == 2 and calls[0] == calls[1]
     assert calls[0][calls[0].index("--server.maxUploadSize") + 1] == "10"
     assert calls[0][4].endswith("review_app.py")
-    listed = runner.invoke(app, ["--help"]).output
-    assert " app " in listed and " review " not in listed  # the old name is hidden
+    commands = typer.main.get_command(app).commands  # not the help text: CI colours it
+    assert not commands["app"].hidden and commands["review"].hidden  # the old name is hidden
