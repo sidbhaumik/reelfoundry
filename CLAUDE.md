@@ -16,7 +16,8 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
                                      → studio/02_shots/<story>/clips/shot_XX.mp4
   Agent 4 Editor (Claude EDL → FFmpeg; music, captions, loudness; ElevenLabs optional)
                                      → studio/03_review/<story>/reel_vN.mp4
-  ✋ GATE 3: approve → studio/04_final_cut/<story>/   |   reject + notes → redo affected shots only
+  ✋ GATE 3: approve → studio/04_final_cut/<story>/ (+ post.md, cover.jpg)
+             reject + notes → redo affected shots only
 ```
 
 ## Stack
@@ -36,17 +37,19 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelfoundry/models.py` — Stage, Brief, Shot, SpokenLine, Storyboard, StoryState (pydantic)
 - `src/reelfoundry/brief.py` — parses brief.md · `planning.py` — shot durations + storyboard rules
 - `src/reelfoundry/studio.py` — folder layout + state persistence (`studio/_state/<story>.json`)
-- `src/reelfoundry/budget.py` — budget guard (call before every paid request)
+- `src/reelfoundry/budget.py` — budget guard (call before every paid request) · `costs.py` — cost
+  forecast at gates 1–2 and gate-3 redo estimates, from the prices in config
 - `src/reelfoundry/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
   Animator, Editor) · `agents/fake.py` — dry-run agents. Real agents go in new modules
   (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`, `reviewer.py` for
-  gate-3 notes) and are wired in `cli.real_agents()`
+  gate-3 notes, `social.py` for the Instagram post at the final cut) and are wired in `cli.real_agents()`
 - `src/reelfoundry/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelfoundry/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
-- `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `clip`, `watch`, `review`
+- `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `review`
 - `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and review page
-- `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page (`uv sync --extra ui`)
+- `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page
+  (`uv sync --extra ui`), including the new-story brief form
 - `config/pipeline.yaml` — models, budgets, reel defaults
 - `studio/` — the stage folders (user-visible). `studio/characters/` = reusable character library.
 
@@ -84,6 +87,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run reel run bulldog-vs-cat --dry-run`
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
 - `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
+- `uv run reel post <story> --notes "..."` — rewrite a FINAL story's Instagram post (manual posting only)
 - `uv run reel watch` · `uv run reel review` (needs `uv sync --extra ui`)
 
 ## Working style

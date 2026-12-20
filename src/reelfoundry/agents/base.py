@@ -48,6 +48,11 @@ class Reviewer(Protocol):
         """Map gate-3 notes to the smallest redo per shot: (plan, source, log)."""
 
 
+class Social(Protocol):
+    def run(self, ctx: StepContext, notes: str = "") -> list[str]:
+        """Write the final cut's post.md (caption, hashtags, alt text) and cover.jpg."""
+
+
 @dataclass
 class AgentSet:
     story_director: StoryDirector
@@ -56,3 +61,4 @@ class AgentSet:
     animator: Animator
     editor: Editor
     reviewer: Reviewer | None = None  # None: 'shot N' in the notes (dry runs)
+    social: Social | None = None  # None: no Instagram post is written

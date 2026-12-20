@@ -28,7 +28,7 @@
 ## Dialogue / voiceover (optional)
 <!-- none | narrator | character lines. Language (English, Hindi, Bengali).
      Rough lines are fine — the Story Director writes the exact words, delivery and timing,
-     and Veo voices them. Keep it short: ~2 words per second of reel. -->
+     and the video model voices them. Keep it short: ~2 words per second of reel. -->
 
 ## Sound (optional)
 <!-- Key sound effects or ambience, e.g. "door creak", "rain on the window". -->

@@ -7,10 +7,14 @@ nothing is approved unless the user clicks Approve.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from reelfoundry.models import GATES, Stage
+from pydantic import ValidationError
+
+from reelfoundry.brief import brief_fields, write_brief
+from reelfoundry.models import GATES, Brief, CharacterRef, Stage
 from reelfoundry.studio import Studio
 
 WAITING = set(GATES) | {Stage.NEEDS_INPUT}
@@ -50,6 +54,16 @@ class GateView:
     version: int = 0
     cost_usd: float = 0.0
     dry_run: bool = False
+    caption: str | None = None  # final: the Instagram caption, ready to copy
+
+
+def split_post(post_md: str) -> tuple[str, str]:
+    """post.md → (caption to copy, the rest with small headings for the page)."""
+    m = re.search(r"```text\n(.*?)\n```", post_md, re.S)
+    caption = m.group(1) if m else ""
+    rest = post_md[m.end() :] if m else post_md
+    rest = re.sub(r"^## (.+)$", r"**\1**", rest, flags=re.M)
+    return caption, rest.strip()
 
 
 def story_rows(studio: Studio) -> list[StoryRow]:
@@ -129,13 +143,20 @@ def gate_view(studio: Studio, story: str) -> GateView:
             **base,
         )
     if stage == Stage.FINAL:
+        post = _read(p.final / "post.md")
+        if post is not None:
+            caption, rest = split_post(post)
+            texts["Instagram post"] = rest
+            base["caption"] = caption
         add("Summary", p.final / "summary.md")
         reel = p.final / f"{story}.mp4"
+        cover = p.final / "cover.jpg"
         return GateView(
             stage=stage,
             kind="final",
             heading="Final cut",
             texts=texts,
+            images=[cover] if cover.exists() else [],
             video=reel if reel.exists() else None,
             **base,
         )
@@ -145,3 +166,165 @@ def gate_view(studio: Studio, story: str) -> GateView:
         heading=f"Stopped at {stage.value}: Run continues from here",
         **base,
     )
+
+
+# ---------- the brief form (new story, or a brief that has not run or needs input) ----------
+
+STORY_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
+EDITABLE = {Stage.DRAFT, Stage.NEEDS_INPUT}  # the brief may still change (unstarted = DRAFT)
+
+
+def _slug(name: str) -> str:
+    return name.strip().lower().replace(" ", "-")
+
+
+@dataclass
+class CharacterRow:
+    name: str
+    role: str = ""
+    look: str = ""  # needed for a character that is not in the library yet
+    voice: str = ""  # optional, for a new character
+
+
+@dataclass
+class BriefForm:
+    """What the form holds: plain values, so the page and the tests share one code path."""
+
+    title: str = ""
+    characters: list[CharacterRow] = field(default_factory=list)
+    length_sec: int = 30
+    genre: str = ""
+    goal: str = ""
+    story: str = ""
+    tone: str = ""
+    dialogue: str = ""
+    sound: str = ""
+    must_have: str = ""  # one per line
+    avoid: str = ""  # one per line
+
+
+def library_characters(studio: Studio) -> list[str]:
+    """Names of the characters in the library (from each description.md's first heading)."""
+    lib = studio.root / "characters"
+    names = []
+    for d in sorted(lib.iterdir()) if lib.exists() else []:
+        desc = d / "description.md"
+        if not desc.exists():
+            continue
+        first = desc.read_text().splitlines()[:1]
+        heading = first[0][2:].strip() if first and first[0].startswith("# ") else ""
+        names.append(heading or d.name.replace("-", " ").title())
+    return names
+
+
+def in_library(studio: Studio, name: str) -> bool:
+    return (studio.root / "characters" / _slug(name) / "description.md").exists()
+
+
+def form_from_brief(studio: Studio, story: str) -> BriefForm:
+    """Fill the form from an existing brief.md, even an incomplete one."""
+    path = studio.paths(story).brief
+    data = brief_fields(path.read_text()) if path.exists() else {}
+    return BriefForm(
+        title=data.get("title", ""),
+        characters=[CharacterRow(c.name, c.role, c.look) for c in data.get("characters", [])],
+        length_sec=int(data.get("length_sec", 30)),
+        genre=data.get("genre", ""),
+        goal=data.get("goal", ""),
+        story=data.get("story", ""),
+        tone=data.get("tone", ""),
+        dialogue=data.get("dialogue", ""),
+        sound=data.get("sound", ""),
+        must_have="\n".join(data.get("must_have", [])),
+        avoid="\n".join(data.get("avoid", [])),
+    )
+
+
+def _lines(text: str) -> list[str]:
+    return [ln.strip().lstrip("-").strip() for ln in text.splitlines() if ln.strip().strip("-")]
+
+
+def check_form(studio: Studio, form: BriefForm) -> tuple[Brief | None, list[str]]:
+    """(brief, problems in plain words). brief is None when anything is missing."""
+    problems = [
+        f"{label} is required"
+        for label, value in (
+            ("Title", form.title),
+            ("Genre", form.genre),
+            ("Goal", form.goal),
+            ("Story idea", form.story),
+        )
+        if not value.strip()
+    ]
+    chars = [c for c in form.characters if c.name.strip()]
+    if not chars:
+        problems.append("Add at least one character")
+    for c in chars:
+        if not in_library(studio, c.name) and not c.look.strip():
+            problems.append(f"{c.name.strip()} is not in the library yet: describe their look")
+    if problems:
+        return None, problems
+    try:
+        brief = Brief(
+            title=form.title.strip(),
+            characters=[
+                CharacterRef(name=c.name.strip(), role=c.role.strip(), look=c.look.strip())
+                for c in chars
+            ],
+            length_sec=form.length_sec,
+            genre=form.genre.strip(),
+            goal=form.goal.strip(),
+            story=form.story.strip(),
+            tone=form.tone.strip() or None,
+            dialogue=form.dialogue.strip() or None,
+            sound=form.sound.strip() or None,
+            must_have=_lines(form.must_have),
+            avoid=_lines(form.avoid),
+        )
+    except ValidationError as e:
+        return None, [f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()]
+    return brief, []
+
+
+def character_md(c: CharacterRow) -> str:
+    """description.md for a new library character, in the same layout as the sample's."""
+    lines = [f"# {c.name.strip()}", ""]
+    if c.role.strip():
+        lines += [f"Role: {c.role.strip()}.", ""]
+    lines += ["## Look (drives the character sheet)", f"- {' '.join(c.look.split())}", ""]
+    if c.voice.strip():
+        lines += [
+            "## Voice (copied into every video prompt — keep it identical every time)",
+            f"- {' '.join(c.voice.split())}",
+            "",
+        ]
+    lines.append(
+        "<!-- Written by the review page. Once the sheet is approved, sheet.png is saved "
+        "here and reused in every story. -->"
+    )
+    return "\n".join(lines) + "\n"
+
+
+def save_brief(studio: Studio, story: str, form: BriefForm, new: bool) -> list[str]:
+    """Write brief.md (and description.md for characters new to the library). Returns
+    problems; nothing is written unless there are none."""
+    story = story.strip()
+    if new:
+        if not STORY_NAME.match(story):
+            return ["Story name: lowercase letters, numbers and dashes, e.g. dog-meets-snow"]
+        if studio.paths(story).brief.exists() or studio.paths(story).state_file.exists():
+            return [f"A story called {story} already exists"]
+    elif studio.load(story).stage not in EDITABLE:
+        return [f"{story} is past the brief: change it with notes at its gate instead"]
+    brief, problems = check_form(studio, form)
+    if brief is None:
+        return problems
+    paths = studio.paths(story)
+    paths.draft.mkdir(parents=True, exist_ok=True)
+    paths.brief.write_text(write_brief(brief))
+    for c in form.characters:
+        if c.name.strip() and not in_library(studio, c.name):
+            desc = paths.library / _slug(c.name) / "description.md"
+            desc.parent.mkdir(parents=True, exist_ok=True)
+            desc.write_text(character_md(c))
+    return []

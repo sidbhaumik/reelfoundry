@@ -236,14 +236,14 @@ def test_cli_real_mode_reaches_gate_3(studio, config, monkeypatch):
     assert r.exit_code == 0, r.output
     assert "STORYBOARD_READY" in r.output and "$0.07" in r.output
 
-    r = runner.invoke(app, ["approve", STORY, *args])
+    r = runner.invoke(app, ["approve", STORY, "--yes", *args])
     assert r.exit_code == 0, r.output
     st = studio.load(STORY)
     assert st.stage == Stage.CHARACTERS_READY and "gate1_storyboard" in st.approvals
     assert not st.dry_run
     assert any(e.agent == "art_director" for e in st.cost_log)
 
-    r = runner.invoke(app, ["approve", STORY, *args])
+    r = runner.invoke(app, ["approve", STORY, "--yes", *args])
     assert r.exit_code == 0, r.output
     st = studio.load(STORY)
     assert st.stage == Stage.IN_REVIEW and st.reel_version == 1

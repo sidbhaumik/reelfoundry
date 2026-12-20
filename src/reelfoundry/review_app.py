@@ -17,7 +17,15 @@ from dotenv import load_dotenv
 
 from reelfoundry.app import AGENT_ERRORS, build_orchestrator
 from reelfoundry.models import Stage
-from reelfoundry.review import gate_view, story_rows
+from reelfoundry.review import (
+    BriefForm,
+    CharacterRow,
+    form_from_brief,
+    gate_view,
+    library_characters,
+    save_brief,
+    story_rows,
+)
 from reelfoundry.studio import Studio
 
 load_dotenv()  # API keys for real runs (never shown)
@@ -50,16 +58,164 @@ def act(label: str, fn, *args):
     st.rerun()
 
 
+def orch(dry_run: bool):
+    return build_orchestrator(STUDIO, CONFIG, dry_run)
+
+
+# ---------- the brief form ----------
+
+CHAR_ROWS = 4
+
+
+def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) -> None:
+    """New story (story=None) or edit a brief that has not run or needs input.
+    ask_dry False: the story keeps its own mode (dry), no checkbox."""
+    new = story is None
+    k = "f_" if new else "e_"  # separate keys: the new form never inherits an edit
+    with st.form(f"{k}form"):
+        name = (
+            st.text_input(
+                "Story name",
+                key=f"{k}name",
+                placeholder="dog-meets-snow",
+                help="Folder name: lowercase letters, numbers and dashes",
+            )
+            if new
+            else story
+        )
+        title = st.text_input("Title", initial.title, key=f"{k}title")
+        st.markdown("**Characters**")
+        lib = library_characters(studio)
+        st.caption(
+            (f"In your library: {', '.join(lib)}. For these the name is enough. " if lib else "")
+            + "For anyone new, describe their look (and voice, if they speak): they are "
+            "added to the library and get a character sheet at gate 2."
+        )
+        rows = initial.characters + [CharacterRow("")] * (CHAR_ROWS - len(initial.characters))
+        chars = []
+        for i, row in enumerate(rows[:CHAR_ROWS]):
+            c = st.columns([3, 2, 4, 3])
+            chars.append(
+                CharacterRow(
+                    c[0].text_input(
+                        "Name",
+                        row.name,
+                        key=f"{k}c{i}_name",
+                        label_visibility="visible" if i == 0 else "collapsed",
+                    ),
+                    c[1].text_input(
+                        "Role",
+                        row.role,
+                        key=f"{k}c{i}_role",
+                        placeholder="lead",
+                        label_visibility="visible" if i == 0 else "collapsed",
+                    ),
+                    c[2].text_input(
+                        "Look (if new)",
+                        row.look,
+                        key=f"{k}c{i}_look",
+                        label_visibility="visible" if i == 0 else "collapsed",
+                    ),
+                    c[3].text_input(
+                        "Voice (if new)",
+                        row.voice,
+                        key=f"{k}c{i}_voice",
+                        label_visibility="visible" if i == 0 else "collapsed",
+                    ),
+                )
+            )
+        length = st.slider(
+            "Reel length (seconds)",
+            5,
+            90,
+            initial.length_sec,
+            key=f"{k}len",
+            help="15–45 is the sweet spot: shorter is easier to keep consistent",
+        )
+        genre = st.text_input(
+            "Genre",
+            initial.genre,
+            key=f"{k}genre",
+            placeholder="slapstick comedy, surreal fantasy, festive…",
+        )
+        goal = st.text_input(
+            "Goal",
+            initial.goal,
+            key=f"{k}goal",
+            placeholder="What should viewers feel or do? Laugh and share…",
+        )
+        story_idea = st.text_area(
+            "Story idea",
+            initial.story,
+            key=f"{k}story",
+            placeholder="A few sentences, as rough as you like.",
+        )
+        with st.expander("Optional: tone, dialogue, sound, must-haves"):
+            tone = st.text_input("Tone & style", initial.tone, key=f"{k}tone")
+            dialogue = st.text_area(
+                "Dialogue / voiceover",
+                initial.dialogue,
+                key=f"{k}dialogue",
+                help="none, narrator or character lines, and the language. Rough lines are "
+                "fine: the Story Director writes the exact words. About 2 words per second.",
+            )
+            sound = st.text_input(
+                "Sound",
+                initial.sound,
+                key=f"{k}sound",
+                placeholder="door creak, rain on the window…",
+            )
+            must = st.text_area("Must have (one per line)", initial.must_have, key=f"{k}must")
+            avoid = st.text_area("Avoid (one per line)", initial.avoid, key=f"{k}avoid")
+        if ask_dry:
+            dry = st.checkbox("Dry run (free placeholders)", dry, key=f"{k}dry")
+        a, b = st.columns(2)
+        save = a.form_submit_button("Save brief", key=f"{k}save")
+        run = b.form_submit_button("Save and run", type="primary", key=f"{k}run")
+        st.caption(
+            "Save is free. A real run writes the storyboard (about $0.02–0.25) and stops at "
+            "gate 1 for your approval."
+        )
+    if not (save or run):
+        return
+    form = BriefForm(title, chars, length, genre, goal, story_idea, tone, dialogue, sound,
+                     must, avoid)  # fmt: skip
+    problems = save_brief(studio, name or "", form, new=new)
+    if problems:
+        st.error("\n".join(f"- {p}" for p in problems))
+        return
+    st.session_state["select"] = name
+    st.session_state["mode"] = None
+    if run:
+        act("Running", orch(dry).run, name, dry)
+    st.session_state["flash"] = ("ok", f"{name}: brief saved")
+    st.rerun()
+
+
 # ---------- sidebar: stories ----------
 
 rows = story_rows(studio)
 st.sidebar.title("ReelFoundry")
 st.sidebar.caption(f"Studio: {STUDIO.resolve().name}")
-if not rows:
-    st.sidebar.info("No stories yet: `reel new <name>` creates a brief.")
-    st.stop()
+if st.sidebar.button("New story", key="new_story", width="stretch"):
+    st.session_state["mode"] = "new"
+if sel := st.session_state.pop("select", None):
+    st.session_state["story"] = next((r.label for r in rows if r.name == sel), None)
 labels = {r.label: r.name for r in rows}
-picked = st.sidebar.radio("Stories", list(labels), key="story")
+picked = None
+if rows:
+    picked = st.sidebar.radio(
+        "Stories", list(labels), key="story", on_change=lambda: st.session_state.update(mode=None)
+    )
+if not rows or st.session_state.get("mode") == "new":
+    if flash := st.session_state.pop("flash", None):
+        (st.success if flash[0] == "ok" else st.error)(flash[1])
+    st.title("New story")
+    if rows and st.button("Cancel", key="f_cancel"):
+        st.session_state["mode"] = None
+        st.rerun()
+    brief_form(BriefForm(), None, dry=True, ask_dry=True)
+    st.stop()
 story = labels[picked]
 
 if flash := st.session_state.pop("flash", None):
@@ -77,21 +233,30 @@ cols[2].metric("Spent", f"${view.cost_usd:.2f}")
 if view.dry_run:
     st.caption("Dry run: placeholder pictures and clips, nothing paid.")
 
+
+def show_image(where, img: Path) -> None:
+    try:
+        size = {"width": 270} if img.name == "cover.jpg" else {}  # the cover is a phone screen
+        where.image(str(img), caption=img.name, **size)
+    except Exception:  # noqa: BLE001  a broken file never takes the page down
+        where.caption(f"{img.name}: could not be shown")
+
+
 if view.video:
     left, right = st.columns([1, 2])
     left.video(str(view.video))
     for img in view.images:
-        right.image(str(img), caption=img.name)
+        show_image(right, img)
 elif view.images:
     for img in view.images:
-        st.image(str(img), caption=img.name)
+        show_image(st, img)
 for title, text in view.texts.items():
-    with st.expander(title, expanded=title in ("Storyboard", "Summary") or "Review" in title):
+    open_ = title in ("Storyboard", "Instagram post") or "Review" in title
+    with st.expander(title, expanded=open_):
+        if title == "Instagram post" and view.caption is not None:
+            st.caption("Caption: the copy button is at the top right of the box")
+            st.code(view.caption, language=None, wrap_lines=True)
         st.markdown(text)
-
-
-def orch(dry_run: bool):
-    return build_orchestrator(STUDIO, CONFIG, dry_run)
 
 
 # ---------- actions ----------
@@ -102,14 +267,24 @@ if view.kind == "not_started":
     st.caption("A real run writes the storyboard (about $0.02–0.25) and stops at gate 1.")
     if st.button("Run", type="primary", key="run"):
         act("Running", orch(dry).run, story, dry)
+    with st.expander("Edit the brief"):
+        brief_form(form_from_brief(studio, story), story, dry=False, ask_dry=True)
 
 elif view.kind in ("needs_input", "stopped"):
     use_dry = view.dry_run and view.stage != Stage.DRAFT
     if st.button("Run", type="primary", key="run"):
         act("Running", orch(use_dry).run, story, use_dry)
+    if view.kind == "needs_input":
+        with st.expander("Edit the brief", expanded=True):
+            brief_form(form_from_brief(studio, story), story, dry=use_dry, ask_dry=False)
 
 elif view.kind in ("storyboard", "characters"):
     a, b = st.columns(2)
+    fc = orch(True).forecast(story)  # estimating needs no agents: never the paid ones
+    if fc is not None:
+        a.markdown(fc.summary())
+        for line in fc.details()[1:]:
+            (a.warning if line.startswith("Over budget") else a.caption)(line)
     if a.button("Approve", type="primary", key="approve"):
         act("Approving and continuing", orch(view.dry_run).approve, story)
     notes = b.text_area("Notes for a redo", key="notes")
@@ -118,6 +293,7 @@ elif view.kind in ("storyboard", "characters"):
 
 elif view.kind == "reel":
     a, b = st.columns(2)
+    a.caption("Approving also writes the Instagram caption and cover (about $0.02).")
     if a.button("Approve the final cut", type="primary", key="approve"):
         act("Finalising", orch(view.dry_run).approve, story)
     notes = b.text_area("What should change?", key="notes")
@@ -142,8 +318,20 @@ elif view.kind == "reel":
             act("Redoing", orch(view.dry_run).reject, story, notes, rp)
 
 elif view.kind == "final":
-    if st.button("Reopen (back to gate 3)", key="reopen"):
+    a, b = st.columns(2)
+    final = studio.paths(story).final
+    for f, mime in ((final / f"{story}.mp4", "video/mp4"), (final / "cover.jpg", "image/jpeg")):
+        if f.exists():
+            a.download_button(
+                f"Download {f.name}", f.read_bytes(), f.name, mime, key=f"dl_{f.suffix}"
+            )
+    if a.button("Reopen (back to gate 3)", key="reopen"):
         act("Reopening", orch(view.dry_run).reopen, story)
+    post_notes = b.text_input(
+        "Rewrite the post", key="post_notes", placeholder="shorter, more playful…"
+    )
+    if b.button("Rewrite (about $0.02)", key="post_btn", disabled=not (post_notes or "").strip()):
+        act("Rewriting the post", orch(view.dry_run).post, story, post_notes)
 
 with st.expander("History"):
     st.code("\n".join(view.history) or "(none)")

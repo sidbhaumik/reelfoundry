@@ -36,7 +36,7 @@ NEXT_STEP = {
     ),
     Stage.CHARACTERS_READY: "review 02_shots/<story>/characters/ → `reel approve` / `reel reject`",
     Stage.IN_REVIEW: "watch 03_review/<story>/reel_vN.mp4 → `reel approve` / `reel reject --notes`",
-    Stage.FINAL: "done — see 04_final_cut/<story>/",
+    Stage.FINAL: "done — see 04_final_cut/<story>/ (post.md has the Instagram caption)",
 }
 
 
@@ -51,6 +51,19 @@ def _report(state) -> None:
     )
     if state.stage in NEXT_STEP:
         typer.echo(f"  next: {NEXT_STEP[state.stage].replace('<story>', state.story)}")
+
+
+def _show_forecast(fc) -> None:
+    for line in fc.details():
+        typer.echo(f"  {line}")
+
+
+def _report_with_forecast(state, studio: Path, config: Path) -> None:
+    """Report, and at gates 1 and 2 also what approving will cost."""
+    _report(state)
+    fc = _orch(studio, config, True).forecast(state.story)  # estimating is free: no agents
+    if fc is not None:
+        _show_forecast(fc)
 
 
 @app.command()
@@ -77,22 +90,39 @@ def run(
     existing = s.load(name)
     use_dry = dry_run or (existing.stage != Stage.DRAFT and existing.dry_run)
     try:
-        _report(_orch(studio, config, use_dry).run(name, dry_run=use_dry))
+        state = _orch(studio, config, use_dry).run(name, dry_run=use_dry)
     except AGENT_ERRORS as e:
         raise typer.BadParameter(str(e)) from e
+    _report_with_forecast(state, studio, config)
 
 
 @app.command()
 def approve(
-    story: str, studio: StudioOpt = Path("studio"), config: ConfigOpt = Path("config/pipeline.yaml")
+    story: str,
+    yes: Annotated[
+        bool, typer.Option("--yes", "-y", help="At gates 1 and 2, continue without asking")
+    ] = False,
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
 ) -> None:
-    """Approve the gate a story is waiting at, then continue."""
+    """Approve the gate a story is waiting at, then continue.
+
+    At gates 1 and 2 you first see what approving will make and cost, and confirm.
+    """
     s = Studio(studio)
     name = s.resolve_story(story)
+    orch = _orch(studio, config, s.load(name).dry_run)
     try:
-        _report(_orch(studio, config, s.load(name).dry_run).approve(name))
+        fc = orch.forecast(name)
+        if fc is not None:
+            _show_forecast(fc)
+            if not yes and not typer.confirm("Approve and continue?", default=True):
+                typer.echo("Nothing changed: still waiting for your approval.")
+                raise typer.Exit()
+        state = orch.approve(name)
     except AGENT_ERRORS as e:
         raise typer.BadParameter(str(e)) from e
+    _report_with_forecast(state, studio, config)
 
 
 @app.command()
@@ -122,9 +152,10 @@ def reject(
             if not yes and not typer.confirm("Proceed?", default=True):
                 typer.echo("Nothing changed: the reel is still waiting at gate 3.")
                 raise typer.Exit()
-        _report(orch.reject(name, notes, plan))
+        state = orch.reject(name, notes, plan)
     except AGENT_ERRORS as e:
         raise typer.BadParameter(str(e)) from e
+    _report_with_forecast(state, studio, config)
 
 
 def _show_plan(rp) -> None:
@@ -157,6 +188,32 @@ def reopen(
         _report(_orch(studio, config, s.load(name).dry_run).reopen(name))
     except AGENT_ERRORS as e:
         raise typer.BadParameter(str(e)) from e
+
+
+@app.command()
+def post(
+    story: str,
+    notes: Annotated[
+        str, typer.Option("--notes", "-n", help='What to change, e.g. "shorter, more playful"')
+    ] = "",
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+) -> None:
+    """Rewrite a FINAL story's Instagram post (caption, hashtags, alt text, cover).
+
+    It is written for you when you approve the final cut; this writes it again, following
+    your notes (about $0.02). Posting stays manual.
+    """
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    try:
+        state = _orch(studio, config, s.load(name).dry_run).post(name, notes)
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+    final = s.paths(name).final
+    typer.echo(f"{name}: {final / 'post.md'}  (${state.cost_usd:.2f} spent in total)")
+    if (final / "cover.jpg").exists():
+        typer.echo(f"  cover: {final / 'cover.jpg'}")
 
 
 @app.command()
@@ -260,13 +317,16 @@ def review(
 
 @app.command()
 def status(
-    story: Annotated[str | None, typer.Argument()] = None, studio: StudioOpt = Path("studio")
+    story: Annotated[str | None, typer.Argument()] = None,
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
 ) -> None:
-    """Show where each story is."""
+    """Show where each story is (one story: also its history and, at gates 1 and 2, what
+    approving will cost)."""
     s = Studio(studio)
     if story:
         st = s.load(s.resolve_story(story))
-        _report(st)
+        _report_with_forecast(st, studio, config)
         for line in st.history[-8:]:
             typer.echo(f"    {line}")
         return

@@ -2,12 +2,10 @@
 
 from pathlib import Path
 
-import pytest
-
 from reelfoundry.models import Stage
 from reelfoundry.review import gate_view, story_rows
 
-from .conftest import ROOT
+from .conftest import ROOT, _button
 
 STORY = "bulldog-vs-cat"
 PAGE = ROOT / "src" / "reelfoundry" / "review_app.py"
@@ -45,26 +43,6 @@ def test_stopped_mid_run_offers_run(studio, orch):
 
 
 # ---------- the page (Streamlit AppTest, no browser) ----------
-
-
-@pytest.fixture
-def page(studio, monkeypatch):
-    pytest.importorskip("streamlit")
-    from streamlit.testing.v1 import AppTest
-
-    monkeypatch.setenv("REEL_STUDIO", str(studio.root))
-    monkeypatch.setenv("REEL_CONFIG", str(ROOT / "config" / "pipeline.yaml"))
-    monkeypatch.setattr("sys.argv", ["review_app.py"])
-
-    def load():
-        at = AppTest.from_file(str(PAGE), default_timeout=30)
-        return at.run()
-
-    return load
-
-
-def _button(at, key):
-    return next(b for b in at.button if b.key == key)
 
 
 def test_page_runs_approves_and_reopens(page, studio):

@@ -37,6 +37,7 @@ def real_agents() -> AgentSet:
     from reelfoundry.agents.art_director import ArtDirector, KeyframeArtist
     from reelfoundry.agents.editor import Editor
     from reelfoundry.agents.reviewer import Reviewer
+    from reelfoundry.agents.social import SocialWriter
     from reelfoundry.agents.story_director import StoryDirector
 
     return AgentSet(
@@ -46,6 +47,7 @@ def real_agents() -> AgentSet:
         animator=Animator(),
         editor=Editor(),
         reviewer=Reviewer(),
+        social=SocialWriter(),
     )
 
 

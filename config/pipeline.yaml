@@ -28,6 +28,7 @@ models:
   # No alternate video provider: Veo 3.1 on the Gemini API was shut down on 2026-10-22
   # (now only on Google's enterprise cloud platform). A second provider is a Phase 8 idea.
   transcribe: gemini-3.5-flash-lite    # cheap text model with video input: picks dialogue takes
+  social: claude-sonnet-5-5            # writes the Instagram caption, hashtags, alt text, cover pick
 
 story_director:
   est_cost_usd: 0.25           # budget-guard estimate per Claude call (actual cost is logged)
@@ -82,6 +83,11 @@ editor:
 reviewer:
   est_cost_usd: 0.05           # budget-guard estimate per Claude call (actual cost is logged)
   max_turns: 4
+
+social:                        # post.md + cover.jpg, written when the final cut is approved
+  est_cost_usd: 0.02           # budget-guard estimate per Claude call (actual cost is logged)
+  max_turns: 4
+  max_hashtags: 5              # Instagram allows at most 5 (since Dec 2025); lower is fine
 
 captions:
   enabled: true                # one burned-in caption per spoken line

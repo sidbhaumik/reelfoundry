@@ -9,6 +9,7 @@ from datetime import datetime
 from reelfoundry.agents.base import AgentSet, StepContext
 from reelfoundry.agents.reviewer import estimate_cost, plan_md, regex_plan
 from reelfoundry.config import Config
+from reelfoundry.costs import Forecast, forecast
 from reelfoundry.models import GATES, ReviewPlan, Revision, Stage, Storyboard, StoryState, now
 from reelfoundry.studio import Studio
 
@@ -76,6 +77,29 @@ class Orchestrator:
         self.studio.save(state)
         if nxt != Stage.FINAL:
             return self.run(story)
+        return state
+
+    def forecast(self, story: str) -> Forecast | None:
+        """At gate 1 or 2: what approving will start, before anything is spent (None at any
+        other stage)."""
+        state = self.studio.load(story)
+        if state.stage not in (Stage.STORYBOARD_READY, Stage.CHARACTERS_READY):
+            return None
+        sb = self._storyboard(state)
+        return forecast(state, sb, self.config, self.studio.paths(story).library)
+
+    def post(self, story: str, notes: str = "") -> StoryState:
+        """FINAL only: write the Instagram post again, following the notes."""
+        state = self.studio.load(story)
+        if state.stage != Stage.FINAL:
+            raise PipelineError(f"{story} is at {state.stage}: the post is written at FINAL")
+        if self.agents.social is None:
+            raise PipelineError("no social writer configured")
+        try:
+            for line in self.agents.social.run(self._ctx(state), notes):
+                state.log(f"post: {line}")
+        finally:
+            self.studio.save(state)
         return state
 
     def reopen(self, story: str) -> StoryState:
@@ -254,6 +278,12 @@ class Orchestrator:
         if edl.exists():
             shutil.copy2(edl, paths.final / "edl.json")
         (paths.final / "summary.md").write_text(summary_md(state))
+        if self.agents.social is not None:
+            try:  # the approval stands whatever happens here
+                for line in self.agents.social.run(self._ctx(state)):
+                    state.log(f"post: {line}")
+            except Exception as e:  # noqa: BLE001  never fail an approval over a caption
+                state.log(f"instagram post not written: {e}")
 
 
 def _started(state: StoryState) -> datetime | None:

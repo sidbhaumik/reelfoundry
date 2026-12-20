@@ -31,6 +31,7 @@ def no_paid_calls(monkeypatch):
     monkeypatch.setattr("reelfoundry.agents.keyframe_judge._acall", _blocked)
     monkeypatch.setattr("reelfoundry.agents.editor.call_claude", _blocked)
     monkeypatch.setattr("reelfoundry.agents.reviewer.call_claude", _blocked)
+    monkeypatch.setattr("reelfoundry.agents.social.call_claude", _blocked)
 
     def _blocked_image(*a, **k):
         raise AssertionError("test tried to make a real Gemini image call — use FakeImageProvider")
@@ -64,3 +65,28 @@ def config():
 @pytest.fixture
 def orch(studio, config) -> Orchestrator:
     return Orchestrator(studio, config, fake_agents())
+
+
+# ---------- the review page (Streamlit AppTest, no browser) ----------
+
+PAGE = ROOT / "src" / "reelfoundry" / "review_app.py"
+
+
+@pytest.fixture
+def page(studio, monkeypatch):
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setenv("REEL_STUDIO", str(studio.root))
+    monkeypatch.setenv("REEL_CONFIG", str(ROOT / "config" / "pipeline.yaml"))
+    monkeypatch.setattr("sys.argv", ["review_app.py"])
+
+    def load():
+        at = AppTest.from_file(str(PAGE), default_timeout=30)
+        return at.run()
+
+    return load
+
+
+def _button(at, key):
+    return next(b for b in at.button if b.key == key)

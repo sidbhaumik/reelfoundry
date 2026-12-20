@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 
 from reelfoundry.agents.base import AgentSet, StepContext
 from reelfoundry.agents.render import brief_questions_markdown, storyboard_markdown
+from reelfoundry.agents.social import SocialWriter
 from reelfoundry.brief import parse_brief
 from reelfoundry.models import Shot, SpokenLine, Storyboard
 from reelfoundry.planning import check_storyboard, plan_durations
@@ -159,4 +160,5 @@ def fake_agents() -> AgentSet:
         shot_artist=FakeShotArtist(),
         animator=FakeAnimator(),
         editor=FakeEditor(),
+        social=SocialWriter(use_claude=False),  # free: caption from the storyboard
     )

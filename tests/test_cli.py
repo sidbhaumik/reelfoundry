@@ -15,5 +15,5 @@ def test_cli_dry_run_and_status(studio):
     r = runner.invoke(app, ["status", "--studio", str(studio.root)])
     assert "waiting for you" in r.output
 
-    r = runner.invoke(app, ["approve", "bulldog-vs-cat", *args])
+    r = runner.invoke(app, ["approve", "bulldog-vs-cat", "--yes", *args])
     assert "CHARACTERS_READY" in r.output

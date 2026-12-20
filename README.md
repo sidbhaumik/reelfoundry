@@ -37,7 +37,7 @@ flowchart TB
     end
     subgraph review["3 · Review"]
         direction LR
-        G3{{"✋ Gate 3<br/>reel_vN"}} -->|approve| FINAL(["🎬 final cut"])
+        G3{{"✋ Gate 3<br/>reel_vN"}} -->|approve| FINAL(["🎬 final cut<br/>+ Instagram caption"])
         G3 -->|reject + notes| RV["<b>Reviewer</b><br/>Claude: smallest redo"]
     end
 
@@ -66,6 +66,7 @@ the notes need: a new edit, clip or keyframe, or (for a story change) back to ga
 | Animator | Gemini Omni Flash | A clip per shot with lip-synced dialogue and sound effects; best of two takes by transcript |
 | Editor | Claude, rendered by FFmpeg | Edit decision list: trims, cuts, captions, music bed, loudness |
 | Reviewer | Claude | Your gate-3 notes mapped to the smallest redo per shot |
+| Social writer | Claude, cover by FFmpeg | The Instagram caption, hashtags, alt text and cover frame |
 
 Every shot of the sample reel, with its start time and length in the edit:
 
@@ -99,9 +100,10 @@ uv run reel run my-story          # writes the storyboard and waits at gate 1
 |---|---|
 | `reel new <story>` | Create a brief from the template |
 | `reel run <story>` | Advance a story to the next gate |
-| `reel approve <story>` | Approve the gate it waits at, then continue |
+| `reel approve <story>` | Approve the gate it waits at, then continue; at gates 1 and 2 shows what that will cost first |
 | `reel reject <story> --notes "…"` | Redo with notes; at gate 3 shows the redo plan and its cost first |
 | `reel reopen <story>` | Send a final story back to gate 3 |
+| `reel post <story> --notes "…"` | Rewrite a final story's Instagram caption and cover |
 | `reel clip <story> <shot>` | Make one clip now, to check voice and cost |
 | `reel watch` | Saving a brief.md starts its story (it stops at gate 1) |
 | `reel review` | Open the local review page |
@@ -111,10 +113,16 @@ uv run reel run my-story          # writes the storyboard and waits at gate 1
 
 ## Review page
 
-`uv sync --extra ui`, then `uv run reel review`: a local page that shows what each story is
-waiting on (storyboard, character sheets, or the reel with its contact sheet and clip
-transcripts) with Approve, Reject and Reopen buttons. At gate 3, Reject first shows
-Claude's redo plan and its cost; nothing is spent until you confirm.
+`uv sync --extra ui`, then `uv run reel review`: a local page for the whole journey, no
+terminal needed after setup.
+
+- **New story:** a form for the brief (title, characters from your library or new ones,
+  length, story idea). New characters are added to the library.
+- **Gates 1 and 2:** the storyboard or character sheets, and what approving will cost
+  before you click Approve.
+- **Gate 3:** the reel with its contact sheet and clip transcripts. Reject first shows
+  Claude's redo plan and its cost; nothing is spent until you confirm.
+- **Final cut:** the Instagram caption ready to copy, the cover, and downloads.
 
 <img src="docs/images/review_demo.webp" alt="Walkthrough of the review page at gate 3: the sample reel plays, then the review notes, cut list and clip transcripts, then a reviewer types what should change" width="100%">
 
@@ -135,6 +143,9 @@ The sample reel, from the cost log in its `state.json`:
 
 The Animator line includes $1.12 of test clips made while tuning the dialogue prompts.
 Every call is checked against the budget before it's made, and nothing is paid for twice.
+Before you approve gates 1 and 2 you see the forecast for the rest of the run: for the
+sample it was $3.35 at most, against $2.49 actually spent once the test clips are left out.
+The Instagram caption adds about $0.02 at the final cut.
 
 ## Design decisions
 
@@ -160,9 +171,11 @@ Every call is checked against the budget before it's made, and nothing is paid f
 ```
 src/reelfoundry/
 ├── agents/          Story Director, Art Director, Keyframe Artist + judge,
-│                    Animator, Editor, Reviewer, and fake agents for dry runs
+│                    Animator, Editor, Reviewer, Social writer, and fake agents
+│                    for dry runs
 ├── providers/       Gemini image and video, FFmpeg, captions, content-hash cache
 ├── orchestrator.py  stages, gates and redo routing
+├── costs.py         cost forecast and redo estimates, from the prices in config
 ├── edit.py          edit decision list checks
 ├── cli.py           the `reel` command
 ├── watch.py         brief watcher
@@ -178,7 +191,7 @@ git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 ## Development
 
 ```bash
-uv run pytest -q                                   # 141 tests, no paid API calls
+uv run pytest -q                                   # 182 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 

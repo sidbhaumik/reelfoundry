@@ -18,7 +18,6 @@ import json
 import re
 
 from reelfoundry.agents import story_director as sd
-from reelfoundry.agents.animator import voiced_lines
 from reelfoundry.agents.base import StepContext
 from reelfoundry.agents.story_director import LLMCall, LLMResult, StoryDirectorError
 from reelfoundry.budget import check_budget
@@ -91,31 +90,17 @@ def normalize(plan: ReviewPlan, shot_ids: list[str]) -> tuple[ReviewPlan, list[s
 
 def estimate_cost(plan: ReviewPlan, sb: Storyboard, cfg: Config) -> float:
     """What the redo will cost at most (cache hits make it cheaper)."""
-    raw = cfg.raw
-    ic, vc = raw.get("images", {}) or {}, raw.get("video", {}) or {}
-    editor = float((raw.get("editor", {}) or {}).get("est_cost_usd", 0.10))
-    variants = int(ic.get("variants_per_shot", 1))
-    image = variants * float(ic.get("cost_per_image_usd", 0.0))
-    if ic.get("judge", True) and variants > 1:
-        image += float(ic.get("judge_est_cost_usd", 0.05))
-    rate = float((vc.get("cost_per_sec_usd", {}) or {}).get(str(vc.get("resolution")), 0.0))
+    from reelfoundry import costs  # costs imports the animator; keep this module light
+
     by_id = {s.id: s for s in sb.shots}
-    total = editor
+    total = costs.editor_cost(cfg)
     for r in plan.shots:
         shot = by_id[r.shot_id]
-        spoken = voiced_lines(shot, cfg.audio.mode)
-        takes = max(1, int(vc.get("dialogue_variants", 1))) if spoken else 1
-        clip = rate * shot.duration_sec * takes
-        if takes > 1:
-            clip += takes * float(vc.get("transcribe_est_cost_usd", 0.002))
-        if r.level == "keyframe":
-            total += image + clip
-        elif r.level == "clip":
-            total += clip
-        else:  # storyboard: this shot's new picture and clip (Story Director added below)
-            total += image + clip
+        clip = costs.clip_cost(shot, cfg)
+        # clip: same picture, new video; keyframe or storyboard: new picture and video
+        total += clip if r.level == "clip" else costs.keyframe_cost(cfg) + clip
     if any(r.level == "storyboard" for r in plan.shots):
-        total += float((raw.get("story_director", {}) or {}).get("est_cost_usd", 0.25))
+        total += costs.story_director_cost(cfg)
     return round(total, 2)
 
 
