@@ -11,25 +11,21 @@ A multi-agent pipeline that turns a rough story brief into a finished, voiced, c
 
 ```mermaid
 flowchart TB
-    subgraph plan["1 · Plan"]
+    subgraph prep["1 · Plan and design"]
         direction LR
-        brief(["📝 brief.md"]) --> SD["<b>Story Director</b><br/>Claude"] --> G1{{"✋ Gate 1<br/>storyboard"}}
+        brief(["📝 brief.md"]) --> SD["<b>Story Director</b><br/>Claude"] --> G1{{"✋ Gate 1<br/>storyboard"}} --> AD["<b>Art Director</b><br/>Gemini image"] --> G2{{"✋ Gate 2<br/>characters"}}
     end
-    subgraph design["2 · Design"]
-        direction LR
-        AD["<b>Art Director</b><br/>Gemini image"] --> G2{{"✋ Gate 2<br/>characters"}}
-    end
-    subgraph produce["3 · Produce"]
+    subgraph produce["2 · Produce"]
         direction LR
         KA["<b>Keyframe Artist</b><br/>Gemini image + Claude judge"] --> AN["<b>Animator</b><br/>Gemini Omni Flash"] --> ED["<b>Editor</b><br/>Claude edit list → FFmpeg"]
     end
-    subgraph review["4 · Review"]
+    subgraph review["3 · Review"]
         direction LR
         G3{{"✋ Gate 3<br/>reel_vN"}} -->|approve| FINAL(["🎬 final cut"])
         G3 -->|reject + notes| RV["<b>Reviewer</b><br/>Claude: smallest redo"]
     end
 
-    plan --> design --> produce --> review
+    prep --> produce --> review
     review -. "redo edit · clip · keyframe" .-> produce
 
     classDef agent fill:#eef2ff,stroke:#6366f1,stroke-width:1.5px,color:#1e1b4b
@@ -39,7 +35,7 @@ flowchart TB
     class SD,AD,KA,AN,ED,RV agent
     class G1,G2,G3 gate
     class brief,FINAL io
-    class plan,design,produce,review stage
+    class prep,produce,review stage
 ```
 
 Purple boxes are agents, orange hexagons are your approval gates. Claude plans, judges and
