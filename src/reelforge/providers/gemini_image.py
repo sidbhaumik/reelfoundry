@@ -30,7 +30,7 @@ class ImageProvider(Protocol):
         """Return PNG bytes for the prompt, conditioned on the reference images."""
 
 
-def _make_client():
+def _make_client(timeout_ms: int | None = None):
     import os
 
     from google import genai
@@ -46,13 +46,27 @@ def _make_client():
     return genai.Client(  # key from GEMINI_API_KEY
         http_options={
             "api_version": "v1beta",
-            "timeout": REQUEST_TIMEOUT_MS,
+            "timeout": timeout_ms or REQUEST_TIMEOUT_MS,
             "retry_options": {
                 "attempts": REQUEST_ATTEMPTS,
                 "max_delay": 20,
                 "http_status_codes": [500, 502, 503, 504],
             },
         }
+    )
+
+
+def is_quota_error(e: Exception) -> bool:
+    return "429" in str(e) or "Free Tier" in str(e) or "RateLimit" in type(e).__name__
+
+
+def quota_hint(e: Exception) -> str:
+    if not is_quota_error(e):
+        return ""
+    return (
+        " — rate limit or quota. If it says 'Free Tier', enable billing for this key's "
+        "project at https://aistudio.google.com (image and video models need a paid tier). "
+        "Nothing was charged."
     )
 
 
@@ -96,13 +110,7 @@ class GeminiImageProvider:
                 },
             )
         except Exception as e:  # SDK errors carry no secrets; keep the message short
-            hint = ""
-            if "429" in str(e) or "Free Tier" in str(e):
-                hint = (
-                    " — rate limit or quota. If it says 'Free Tier', enable billing for this "
-                    "key's project at https://aistudio.google.com (image models need a paid "
-                    "tier). Nothing was charged."
-                )
+            hint = quota_hint(e)
             raise ImageGenError(
                 f"{self.model}: request failed: {type(e).__name__}: {e}{hint}"
             ) from e

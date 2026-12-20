@@ -197,7 +197,7 @@ def test_budget_guard_blocks_call(ctx):
     assert llm.calls == []
 
 
-def test_cli_real_mode_stops_after_keyframes(studio, config, monkeypatch):
+def test_cli_real_mode_stops_after_clips(studio, config, monkeypatch):
     from reelforge.cli import app
     from reelforge.providers.gemini_image import FakeImageProvider
     from tests.conftest import ROOT
@@ -217,6 +217,14 @@ def test_cli_real_mode_stops_after_keyframes(studio, config, monkeypatch):
         "reelforge.agents.keyframe_judge.call_claude_vision",
         lambda *a: LLMResult(data={"pick": 1, "reason": "ok", "scores": []}, cost_usd=0.01),
     )
+    from reelforge.providers.video import FakeTranscriber, FakeVideoProvider
+
+    monkeypatch.setattr(
+        "reelforge.agents.animator.OmniVideoProvider", lambda model: FakeVideoProvider(model=model)
+    )
+    monkeypatch.setattr(
+        "reelforge.agents.animator.GeminiTranscriber", lambda model: FakeTranscriber(model=model)
+    )
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     runner = CliRunner()
 
@@ -232,12 +240,14 @@ def test_cli_real_mode_stops_after_keyframes(studio, config, monkeypatch):
     assert any(e.agent == "art_director" for e in st.cost_log)
 
     r = runner.invoke(app, ["approve", STORY, *args])
-    assert r.exit_code != 0 and "not built yet" in r.output  # animator lands in Phase 5
+    assert r.exit_code != 0 and "not built yet" in r.output  # editor lands in Phase 6
     st = studio.load(STORY)
-    assert st.stage == Stage.SHOTS_READY
-    assert all(v == "IMAGE_DONE" for v in st.shots.values())
+    assert st.stage == Stage.CLIPS_READY
+    assert all(v == "CLIP_DONE" for v in st.shots.values())
     assert (studio.paths(STORY).shots / "shot_01.png").exists()
+    assert (studio.paths(STORY).clips / "shot_01.mp4").exists()
     assert any(e.agent == "keyframe_judge" for e in st.cost_log)
+    assert any(e.agent == "animator" for e in st.cost_log) and st.interactions
     assert (studio.paths(STORY).library / "brutus" / "sheet.png").exists()
     assert (
         json.loads(studio.paths(STORY).shots_json.read_text())["title"] == "The Great Kitchen Chase"

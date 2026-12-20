@@ -125,7 +125,8 @@ class Orchestrator:
                 todo = self._pending(state, "IMAGE_DONE")
                 a.animator.run(ctx, todo)
                 for sid in todo:
-                    state.shots[sid] = "CLIP_DONE"
+                    if state.shots[sid] != "FAILED":  # FAILED = Ken Burns fallback clip
+                        state.shots[sid] = "CLIP_DONE"
                 state.stage = Stage.CLIPS_READY
                 state.log(f"clips: {', '.join(todo) or 'none'}")
             case Stage.CLIPS_READY:

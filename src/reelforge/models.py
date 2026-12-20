@@ -133,6 +133,7 @@ class StoryState(BaseModel):
     revisions: list[Revision] = []
     cost_usd: float = 0.0
     cost_log: list[CostEntry] = []
+    interactions: dict[str, str] = {}  # shot id -> video interaction ID (for later edits)
     history: list[str] = []
     updated_at: datetime = Field(default_factory=now)
 

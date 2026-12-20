@@ -34,6 +34,14 @@ def no_paid_calls(monkeypatch):
         raise AssertionError("test tried to make a real Gemini image call — use FakeImageProvider")
 
     monkeypatch.setattr("reelforge.providers.gemini_image._make_client", _blocked_image)
+    monkeypatch.setattr("reelforge.providers.ffmpeg.run", _no_ffmpeg)
+
+
+def _no_ffmpeg(cmd):
+    """Unit tests never render: write a stub file where ffmpeg would have written."""
+    from pathlib import Path
+
+    Path(cmd[-1]).write_bytes(b"FAKE KEN BURNS")
 
 
 @pytest.fixture

@@ -10,20 +10,32 @@ import typer
 from dotenv import load_dotenv
 
 from reelforge.agents import AgentSet, fake_agents
+from reelforge.agents.animator import AnimatorError
 from reelforge.agents.art_director import ArtDirectorError
 from reelforge.agents.story_director import StoryDirectorError
 from reelforge.budget import BudgetExceeded
 from reelforge.config import load_config
 from reelforge.models import GATES, Stage
 from reelforge.orchestrator import Orchestrator, PipelineError
+from reelforge.providers.ffmpeg import FFmpegError
 from reelforge.providers.gemini_image import ImageGenError
+from reelforge.providers.video import VideoGenError
 from reelforge.studio import Studio
 
 load_dotenv()  # API keys from .env (never printed)
 
 app = typer.Typer(help="ReelForge: story brief → Instagram reel", no_args_is_help=True)
 
-AGENT_ERRORS = (PipelineError, StoryDirectorError, BudgetExceeded, ArtDirectorError, ImageGenError)
+AGENT_ERRORS = (
+    PipelineError,
+    StoryDirectorError,
+    BudgetExceeded,
+    ArtDirectorError,
+    ImageGenError,
+    AnimatorError,
+    VideoGenError,
+    FFmpegError,
+)
 
 StudioOpt = Annotated[
     Path,
@@ -48,6 +60,7 @@ NEXT_STEP = {
 
 def real_agents() -> AgentSet:
     """Real agents built so far; later stages stop with a 'not built yet' error."""
+    from reelforge.agents.animator import Animator
     from reelforge.agents.art_director import ArtDirector, KeyframeArtist
     from reelforge.agents.not_built import NotBuiltAgent
     from reelforge.agents.story_director import StoryDirector
@@ -56,7 +69,7 @@ def real_agents() -> AgentSet:
         story_director=StoryDirector(),
         character_artist=ArtDirector(),
         shot_artist=KeyframeArtist(),
-        animator=NotBuiltAgent("Animator", 5),
+        animator=Animator(),
         editor=NotBuiltAgent("Editor", 6),
     )
 
@@ -131,6 +144,45 @@ def reject(
         _report(_orch(studio, config, s.load(name).dry_run).reject(name, notes))
     except AGENT_ERRORS as e:
         raise typer.BadParameter(str(e)) from e
+
+
+@app.command()
+def clip(
+    story: str,
+    shot: Annotated[str, typer.Argument(help="Shot id or number, e.g. shot_02 or 2")],
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+) -> None:
+    """Make one shot's clip now (real, paid) to check cost, voice and lip-sync.
+
+    The story's stage and shot status don't change; the clip is cached, so the full run
+    later reuses it for free.
+    """
+    from reelforge.agents.animator import Animator
+    from reelforge.agents.base import StepContext
+
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    state = s.load(name)
+    if state.dry_run:
+        raise typer.BadParameter(f"{name} is a dry run: clips need a real run")
+    sid = shot if shot.startswith("shot_") else f"shot_{int(shot):02d}"
+    if sid not in state.shots:
+        raise typer.BadParameter(f"{name} has no {sid} (shots: {', '.join(state.shots)})")
+    before, status_before = state.cost_usd, state.shots[sid]
+    try:
+        Animator().run(StepContext(s.paths(name), state, load_config(config)), [sid])
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+    finally:
+        failed = state.shots[sid] == "FAILED"
+        state.shots[sid] = status_before  # a test clip never moves the story along
+        s.save(state)
+    out = s.paths(name).clips / f"{sid}.mp4"
+    typer.echo(f"{name} {sid}: {out}  (${state.cost_usd - before:.2f} this clip)")
+    if failed:
+        typer.echo("  video failed every attempt: this is a Ken Burns fallback (see clips.md)")
+    typer.echo(f"  details: {s.paths(name).clips / 'clips.md'}")
 
 
 @app.command()

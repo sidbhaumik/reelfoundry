@@ -23,9 +23,10 @@ models:
   # Image model is config-only: swap in a newer Nano Banana model ID here, no code change.
   image: gemini-nano-banana-3          # Nano Banana 3 (newest per Gemini API docs, 2026-12)
   image_premium: gemini-3-pro-image    # Nano Banana Pro, optional for hero shots
-  video_provider: omni                 # omni | veo
-  video: gemini-omni-1.2-flash         # confirm exact ID in Phase 5
-  video_alt: veo-3.1-fast              # fallback provider
+  video: gemini-omni-1.2-flash         # Gemini Omni Flash (docs checked 2026-12)
+  # No alternate video provider: Veo 3.1 on the Gemini API was shut down on 2026-10-22
+  # (now only on Google's enterprise cloud platform). A second provider is a Phase 8 idea.
+  transcribe: gemini-3.5-flash-lite    # cheap text model with video input: picks dialogue takes
 
 story_director:
   est_cost_usd: 0.25           # budget-guard estimate per Claude call (actual cost is logged)
@@ -43,9 +44,19 @@ images:
   judge_est_cost_usd: 0.05     # budget-guard estimate per pick (actual cost is logged)
 
 video:
-  max_retries: 2
-  dialogue_variants: 2         # extra takes for shots with spoken lines (voice consistency)
-  fallback: ken_burns
+  resolution: 720p             # 360p | 720p | 1080p (upscaled) | 4k (upscaled); FFmpeg scales to 1080×1920
+  cost_per_sec_usd:            # Omni Flash, audio included (aistudio pricing, 2026-12)
+    360p: 0.023
+    720p: 0.07
+    1080p: 0.104
+    4k: 0.209
+  max_images: 5                # keyframe + character sheets per request
+  same_prompt_retries: 1       # blocks are partly random: retry the unchanged prompt first
+  max_retries: 2               # then retry with softer prompts, then fall back
+  dialogue_variants: 2         # takes for shots with spoken lines (voice + wording check)
+  pick_takes_by_transcript: true   # transcribe each take, keep the best script match
+  transcribe_est_cost_usd: 0.002   # budget-guard estimate per transcription (logged as cost)
+  fallback: ken_burns          # Ken Burns pan of the keyframe; shot is marked FAILED
 
 audio:
   mode: native                 # native | elevenlabs | hybrid
