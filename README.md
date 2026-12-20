@@ -15,11 +15,11 @@
 [How it works](#how-it-works) · [Quick start](#quick-start) · [Web app](#web-app) ·
 [Cost](#what-a-reel-costs) · [Design](#design-decisions) · [Project layout](#project-layout)
 
-<a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><img src="docs/images/demo.webp" alt="The sample reel playing: Brutus the bulldog guards the counter, Pickles the cat steals the treat" width="300"></a>
+<a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.2.0/bulldog-vs-cat-sample-reel.mp4"><img src="docs/images/demo.webp" alt="The sample reel playing: Brutus the bulldog guards the counter, Pickles the cat steals the treat" width="300"></a>
 
 <sub>The sample reel <code>bulldog-vs-cat</code>: six shots, 16.6 seconds, written, drawn,
 animated, voiced and edited end to end for $3.78.<br>
-Preview is silent. <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><b>▶ Download the MP4 with sound</b></a> (10 MB).</sub>
+Preview is silent. <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.2.0/bulldog-vs-cat-sample-reel.mp4"><b>▶ Download the MP4 with sound</b></a> (10 MB).</sub>
 
 </div>
 
