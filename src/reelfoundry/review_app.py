@@ -33,7 +33,7 @@ from reelfoundry.review import (
     saved_refs,
     story_rows,
 )
-from reelfoundry.setup import MUSIC_EXTS, blockers, checks, music_tracks
+from reelfoundry.setup import MUSIC_EXTS, blockers, checks
 from reelfoundry.studio import Studio
 
 load_dotenv()  # API keys for real runs (never shown)
@@ -410,10 +410,11 @@ elif view.kind == "reel":
     a.caption("Approving also writes the Instagram caption and cover (about $0.02).")
     if a.button("Approve the final cut", type="primary", key="approve", disabled=bool(why)):
         act("Finalising", orch(view.dry_run).approve, story)
-    with a.expander("Add music" + ("" if music_tracks(CFG) else " · this reel has none")):
+    with a.expander("Optional: add music"):
         st.caption(
-            "Upload a track you own or may use. It joins the music library and the notes "
-            "box gets a re-edit note: plan it, then confirm (an edit-only redo)."
+            "The reel already has Gemini's voices, effects and ambience. For music under "
+            "the whole reel, upload a track you own or may use: it joins the music library "
+            "and the notes box gets a re-edit note to plan and confirm (an edit-only redo)."
         )
         if track := music_upload(st, "gate3_music"):
             st.session_state["pending_notes"] = redo_note(track)

@@ -91,10 +91,11 @@ def checks(cfg: Config) -> list[Check]:
     out.append(
         Check(
             "Music",
-            "ok" if n else "warn",
+            "ok",  # optional: clips already carry voices, effects and ambience
             f"{n} track{'s' if n != 1 else ''} in {music_dir(cfg)}"
             if n
-            else f"no tracks in {music_dir(cfg)}: reels have no music bed",
+            else "optional, none added: reels use Gemini's voices, effects and ambience. "
+            f"Add tracks to {music_dir(cfg)} for music under the whole reel",
             needed_for="info",
         )
     )

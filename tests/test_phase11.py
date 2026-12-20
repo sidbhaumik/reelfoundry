@@ -65,7 +65,7 @@ def test_elevenlabs_is_checked_only_when_its_mode_is_on(cfg, no_keys):
 
 def test_music_and_budget_lines(cfg, tmp_path):
     music = next(c for c in checks(cfg) if c.name == "Music")
-    assert music.level == "warn" and "no tracks" in music.detail
+    assert music.ok and music.detail.startswith("optional, none added")  # never a warning
     (tmp_path / "music").mkdir()
     (tmp_path / "music" / "bed.mp3").write_bytes(b"x")
     (tmp_path / "music" / "notes.txt").write_text("not music")
@@ -200,5 +200,5 @@ def test_gate_3_offers_music(page, orch):
     orch.approve(STORY)
     at = page()
     assert not at.exception
-    assert any(e.label.startswith("Add music") for e in at.expander)
+    assert any(e.label == "Optional: add music" for e in at.expander)
     assert any(b.key == "gate3_music_add" and b.disabled for b in at.button)  # no file yet

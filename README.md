@@ -83,8 +83,8 @@ uv sync
 ```
 
 Run `uv run reel check` to see what's ready: FFmpeg, your API keys (only whether they
-are set), music tracks and the budget. Then pick how you want to work. Both routes use the same stories, gates and costs, so you
-can switch at any time.
+are set), music tracks and the budget. Then pick how you want to work. Both routes use
+the same stories, gates and costs, so you can switch at any time.
 
 ### Option A: the web app (no terminal after this)
 
@@ -124,9 +124,13 @@ with `reel check` or the web app's **Setup** panel, then untick **Dry run** in t
 leave out `--dry-run`. While it runs you see each step as it happens, such as `Clip 3 of 6
 (shot_03), take 2 · $1.41 spent`, in the terminal or the app.
 
-For a music bed, put tracks you own or have a licence for in `assets/music/`, or add them
-from the web app. The Editor picks one; without any, reels have no music. Models, prices and the per-story budget
-live in `config/pipeline.yaml`. Before you approve gates 1 and 2 you see what the next
+**Music is optional.** Every clip already comes with sound from Gemini: the characters'
+voices, sound effects and the ambience of each scene, all written in the storyboard. For
+a music track under the whole reel, such as a particular song or style, put tracks you
+own or have a licence for in `assets/music/`, or add them in the web app; the Editor
+picks one. ReelFoundry never makes or downloads music itself.
+
+Models, prices and the per-story budget live in `config/pipeline.yaml`. Before you approve gates 1 and 2 you see what the next
 step will cost, and nothing is spent on a gate-3 redo until you confirm its plan.
 
 <details>
@@ -153,8 +157,8 @@ step will cost, and nothing is spent on a gate-3 redo until you confirm its plan
 `uv run --extra ui reel app` opens a local page that covers a story from brief to post,
 with the same gates and costs as the commands. Approving is always your own click.
 
-- **Setup:** a sidebar panel that checks FFmpeg, your API keys (never shown), music and
-  the budget. Without a key, real runs are greyed out with the reason; dry runs still work.
+- **Setup:** a sidebar panel that checks FFmpeg, your API keys (never shown), any music
+  tracks and the budget. Without a key, real runs are greyed out with the reason; dry runs still work.
 - **While it works:** a status box lists each step as it happens, with what is spent so
   far.
 - **New story:** the brief as a form, with reference photos for new characters. Photos
@@ -162,9 +166,9 @@ with the same gates and costs as the commands. Approving is always your own clic
 - **Gates 1 and 2:** the storyboard, or each new character sheet beside the photos it
   was drawn from, and what approving will cost.
 - **Gate 3:** the reel with its contact sheet, edit notes and clip transcripts. Reject
-  first shows Claude's redo plan and its cost; nothing is spent until you confirm. **Add
-  music** uploads a track you own or have a licence for and sets up an edit-only redo
-  with it.
+  first shows Claude's redo plan and its cost; nothing is spent until you confirm. Optional
+  **Add music** puts a track you own or have a licence for under the reel, as an
+  edit-only redo.
 - **Final cut:** the Instagram caption ready to copy, the cover, downloads, and a box to
   rewrite the post.
 
