@@ -15,10 +15,11 @@
 [How it works](#how-it-works) · [Quick start](#quick-start) · [Review page](#review-page) ·
 [Cost](#what-a-reel-costs) · [Design](#design-decisions) · [Project layout](#project-layout)
 
-<img src="docs/images/sample_contact_sheet.jpg" alt="Contact sheet of the sample reel: Brutus the bulldog guards the counter, Pickles the cat wins" width="100%">
+<a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><img src="docs/images/demo.webp" alt="The sample reel playing: Brutus the bulldog guards the counter, Pickles the cat steals the treat" width="300"></a>
 
-<sub>The sample story <code>bulldog-vs-cat</code>: six shots, 22 seconds, written, drawn,
-animated, voiced and edited end to end for $3.73.</sub>
+<sub>The sample reel <code>bulldog-vs-cat</code>: six shots, 22 seconds, written, drawn,
+animated, voiced and edited end to end for $3.73.<br>
+Preview is silent. <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><b>▶ Download the MP4 with sound</b></a> (14 MB).</sub>
 
 </div>
 
@@ -65,6 +66,10 @@ the notes need: a new edit, clip or keyframe, or (for a story change) back to ga
 | Animator | Gemini Omni Flash | A clip per shot with lip-synced dialogue and sound effects; best of two takes by transcript |
 | Editor | Claude, rendered by FFmpeg | Edit decision list: trims, cuts, captions, music bed, loudness |
 | Reviewer | Claude | Your gate-3 notes mapped to the smallest redo per shot |
+
+Every shot of the sample reel, with its start time and length in the edit:
+
+<img src="docs/images/sample_contact_sheet.jpg" alt="Contact sheet of the sample reel's six shots" width="100%">
 
 ## Quick start
 
