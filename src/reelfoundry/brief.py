@@ -119,7 +119,7 @@ def write_brief(brief: Brief) -> str:
     out = [
         "# Story Brief",
         "",
-        "<!-- Same format as templates/brief_template.md: edit here or on the review page. -->",
+        "<!-- Same format as templates/brief_template.md: edit here or in the web app. -->",
         "",
     ]
     out += section("Title *", brief.title)

@@ -1,4 +1,4 @@
-"""Local review page: `reel review` (Streamlit, localhost only).
+"""The web app: `reel app` (Streamlit, localhost only). The file keeps its old name.
 
 Shows what each story is waiting on and offers the same actions as the CLI. Approve is
 only ever the user's click. At gate 3, Reject first shows Claude's redo plan and its cost;
@@ -47,7 +47,7 @@ def _args() -> tuple[Path, Path]:
 STUDIO, CONFIG = _args()
 studio = Studio(STUDIO)
 
-st.set_page_config(page_title="ReelFoundry review", layout="wide")
+st.set_page_config(page_title="ReelFoundry", layout="wide")
 
 
 def act(label: str, fn, *args):
@@ -302,8 +302,10 @@ for title, text in view.texts.items():
 
 st.divider()
 if view.kind == "not_started":
-    dry = st.checkbox("Dry run (free placeholders)", key="dry")
-    st.caption("A real run writes the storyboard (about $0.02–0.25) and stops at gate 1.")
+    dry = st.checkbox("Dry run (free placeholders)", True, key="dry")  # a first click is free
+    st.caption(
+        "Untick for a real run: it writes the storyboard (about $0.02–0.25) and stops at gate 1."
+    )
     if st.button("Run", type="primary", key="run"):
         act("Running", orch(dry).run, story, dry)
     with st.expander("Edit the brief"):

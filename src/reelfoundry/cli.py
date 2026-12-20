@@ -283,14 +283,18 @@ def watch(
     watch_loop(w, typer.echo)
 
 
-@app.command()
-def review(
+PortOpt = Annotated[int, typer.Option(help="Local port")]
+BrowserOpt = Annotated[bool, typer.Option(help="Open it in your browser")]
+
+
+@app.command("app")
+def web_app(
     studio: StudioOpt = Path("studio"),
     config: ConfigOpt = Path("config/pipeline.yaml"),
-    port: Annotated[int, typer.Option(help="Local port")] = 8501,
-    browser: Annotated[bool, typer.Option(help="Open it in your browser")] = True,
+    port: PortOpt = 8501,
+    browser: BrowserOpt = True,
 ) -> None:
-    """Open the local review page (needs `uv sync --extra ui`)."""
+    """Open the web app: new stories, every gate, the final post."""
     import importlib.util
     import subprocess
     import sys
@@ -298,7 +302,7 @@ def review(
     import webbrowser
 
     if importlib.util.find_spec("streamlit") is None:
-        raise typer.BadParameter("the review page needs Streamlit: run `uv sync --extra ui`")
+        raise typer.BadParameter("the web app needs Streamlit: run `uv run --extra ui reel app`")
     page = Path(__file__).with_name("review_app.py")
     cmd = [
         sys.executable, "-m", "streamlit", "run", str(page),
@@ -310,10 +314,21 @@ def review(
         "--", "--studio", str(studio.resolve()), "--config", str(config.resolve()),
     ]  # fmt: skip
     url = f"http://localhost:{port}"
-    typer.echo(f"Review page: {url}  (Ctrl-C to stop)")
+    typer.echo(f"Web app: {url}  (Ctrl-C to stop)")
     if browser:
         threading.Timer(2.0, webbrowser.open, [url]).start()
     raise typer.Exit(subprocess.call(cmd))
+
+
+@app.command("review", hidden=True)
+def review(
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+    port: PortOpt = 8501,
+    browser: BrowserOpt = True,
+) -> None:
+    """Old name for `reel app`, kept so existing scripts keep working."""
+    web_app(studio, config, port, browser)
 
 
 @app.command()

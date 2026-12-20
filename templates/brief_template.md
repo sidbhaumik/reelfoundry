@@ -9,7 +9,7 @@
 <!-- One line each. Characters already in studio/characters/ only need their name;
      add an outfit or prop for this story if it changes. New characters need a full look.
      Optional: photos or drawings of a new character in studio/characters/<name>/refs/
-     (up to 4; the review page's New story form can upload them for you). -->
+     (up to 4; the web app's New story form can upload them for you). -->
 - Name — role in this story — look / outfit / props
 
 ## Reel length (seconds) *

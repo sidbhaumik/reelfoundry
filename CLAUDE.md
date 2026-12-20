@@ -30,7 +30,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
   `audio.mode` is `elevenlabs` or `hybrid` in `config/pipeline.yaml`
 - FFmpeg (system binary) for all rendering — called via `subprocess`, never re-implemented
 - `pydantic` models, `pyyaml` config, `typer` CLI, `watchdog` for folder watching,
-  `streamlit` (optional `ui` extra) for the review page
+  `streamlit` (optional `ui` extra) for the web app
 - `pytest`, `ruff`
 
 ## Layout
@@ -46,10 +46,10 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelfoundry/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelfoundry/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
-- `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `review`
-- `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and review page
-- `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — Streamlit review page
-  (`uv run --extra ui reel review`), including the new-story brief form and reference-photo uploads
+- `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `app`
+- `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and web app
+- `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — the web app (Streamlit)
+  (`uv run --extra ui reel app`; `reel review` is an old alias), including the new-story brief form and reference-photo uploads
 - `config/pipeline.yaml` — models, budgets, reel defaults
 - `studio/` — the stage folders (user-visible). `studio/characters/` = reusable character library.
 
@@ -88,7 +88,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
 - `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
 - `uv run reel post <story> --notes "..."` — rewrite a FINAL story's Instagram post (manual posting only)
-- `uv run reel watch` · `uv run --extra ui reel review` (plain `uv run` drops the ui extra)
+- `uv run reel watch` · `uv run --extra ui reel app` (plain `uv run` drops the ui extra)
 
 ## Working style
 - Before coding a phase, propose a plan in 3–6 bullets and wait for approval.

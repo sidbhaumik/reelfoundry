@@ -1,4 +1,4 @@
-"""Shared wiring for every front end (CLI, watcher, review page): agents + orchestrator."""
+"""Shared wiring for every front end (CLI, watcher, web app): agents + orchestrator."""
 
 from __future__ import annotations
 

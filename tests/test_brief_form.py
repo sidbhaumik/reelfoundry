@@ -1,4 +1,4 @@
-"""Phase 9: write_brief and the review page's brief form."""
+"""Phase 9: write_brief and the web app's brief form."""
 
 import pytest
 

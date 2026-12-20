@@ -1,4 +1,4 @@
-"""Reference photos uploaded on the review page's brief form (characters/<slug>/refs/)."""
+"""Reference photos uploaded in the web app's brief form (characters/<slug>/refs/)."""
 
 import io
 

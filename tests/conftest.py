@@ -67,7 +67,7 @@ def orch(studio, config) -> Orchestrator:
     return Orchestrator(studio, config, fake_agents())
 
 
-# ---------- the review page (Streamlit AppTest, no browser) ----------
+# ---------- the web app (Streamlit AppTest, no browser) ----------
 
 PAGE = ROOT / "src" / "reelfoundry" / "review_app.py"
 

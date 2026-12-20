@@ -12,7 +12,7 @@
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-render-007808?logo=ffmpeg&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[How it works](#how-it-works) · [Quick start](#quick-start) · [Review page](#review-page) ·
+[How it works](#how-it-works) · [Quick start](#quick-start) · [Web app](#web-app) ·
 [Cost](#what-a-reel-costs) · [Design](#design-decisions) · [Project layout](#project-layout)
 
 <a href="https://github.com/sidbhaumik/reelfoundry/releases/download/v0.1.0/bulldog-vs-cat-sample-reel.mp4"><img src="docs/images/demo.webp" alt="The sample reel playing: Brutus the bulldog guards the counter, Pickles the cat steals the treat" width="300"></a>
@@ -74,24 +74,54 @@ Every shot of the sample reel, with its start time and length in the edit:
 
 ## Quick start
 
-Needs Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg. The dry run uses
-placeholder agents: no API keys, no cost.
+You need Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg. A dry run uses
+placeholder agents, so it needs no API keys and costs nothing.
 
 ```bash
 git clone https://github.com/sidbhaumik/reelfoundry.git && cd reelfoundry
 uv sync
+```
+
+Then pick how you want to work. Both routes use the same stories, gates and costs, so you
+can switch at any time.
+
+### Option A: the web app (no terminal after this)
+
+```bash
+uv run --extra ui reel app        # opens http://localhost:8501
+```
+
+- **Try the sample:** pick `bulldog-vs-cat`, leave **Dry run** ticked and press **Run**.
+  Press **Approve** at each gate to get a slideshow reel with placeholder pictures.
+- **Make your own:** press **New story** and fill in the form: characters (a name is
+  enough for ones already in your library), length, and a rough story idea. You can add
+  up to 4 reference photos of a new character for the Art Director to draw from. Press
+  **Save and run**.
+
+<img src="docs/images/new_story_form.jpg" alt="The New story form: story name and title, a character table with a new corgi called Biscuit and Pickles from the library, and two reference photos uploaded for Biscuit" width="720">
+
+Keep `--extra ui` in the command: a plain `uv run` removes the web app's packages again.
+
+### Option B: the terminal
+
+```bash
 uv run reel run bulldog-vs-cat --dry-run    # stops at gate 1
 uv run reel approve bulldog-vs-cat          # gate 1 → gate 2 → … → a slideshow reel
 uv run reel status
+
+uv run reel new my-story    # then fill in studio/00_draft_storyboard/my-story/brief.md
+uv run reel run my-story    # writes the storyboard and waits at gate 1
 ```
 
-For real runs, put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` (see `.env.example`).
-Models, prices and the per-story budget live in `config/pipeline.yaml`.
+For reference photos, put them in `studio/characters/<name>/refs/`. `reel watch` starts
+a story as soon as you save its `brief.md`.
 
-```bash
-uv run reel new my-story          # then fill in studio/00_draft_storyboard/my-story/brief.md
-uv run reel run my-story          # writes the storyboard and waits at gate 1
-```
+### Real runs
+
+Put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` (see `.env.example`), then untick
+**Dry run** in the app or leave out `--dry-run`. Models, prices and the per-story budget
+live in `config/pipeline.yaml`. Before you approve gates 1 and 2 you see what the next
+step will cost, and nothing is spent on a gate-3 redo until you confirm its plan.
 
 <details>
 <summary><b>All commands</b></summary>
@@ -106,27 +136,26 @@ uv run reel run my-story          # writes the storyboard and waits at gate 1
 | `reel post <story> --notes "…"` | Rewrite a final story's Instagram caption and cover |
 | `reel clip <story> <shot>` | Make one clip now, to check voice and cost |
 | `reel watch` | Saving a brief.md starts its story (it stops at gate 1) |
-| `reel review` | Open the local review page |
+| `reel app` | Open the web app (`uv run --extra ui reel app`); `reel review` still works |
 | `reel status` | Where every story is, and what it has cost |
 
 </details>
 
-## Review page
+## Web app
 
-`uv run --extra ui reel review`: a local page for the whole journey, no terminal needed
-after setup. (Plain `uv run` drops the `ui` extra again, so keep `--extra ui` in the command.)
+`uv run --extra ui reel app` opens a local page that covers a story from brief to post,
+with the same gates and costs as the commands. Approving is always your own click.
 
-- **New story:** a form for the brief (title, characters from your library or new ones,
-  length, story idea). New characters are added to the library, with up to 4 reference
-  photos each, cleaned of location and camera details. The Art Director draws their sheets
-  from these, and gate 2 shows each sheet beside its photos.
-- **Gates 1 and 2:** the storyboard or character sheets, and what approving will cost
-  before you click Approve.
-- **Gate 3:** the reel with its contact sheet and clip transcripts. Reject first shows
-  Claude's redo plan and its cost; nothing is spent until you confirm.
-- **Final cut:** the Instagram caption ready to copy, the cover, and downloads.
+- **New story:** the brief as a form, with reference photos for new characters. Photos
+  are cleaned of location and camera details before they're saved or sent.
+- **Gates 1 and 2:** the storyboard, or each new character sheet beside the photos it
+  was drawn from, and what approving will cost.
+- **Gate 3:** the reel with its contact sheet, edit notes and clip transcripts. Reject
+  first shows Claude's redo plan and its cost; nothing is spent until you confirm.
+- **Final cut:** the Instagram caption ready to copy, the cover, downloads, and a box to
+  rewrite the post.
 
-<img src="docs/images/review_demo.webp" alt="Walkthrough of the review page at gate 3: reel v2 of the sample plays, then the review notes and cut list, the revision note that produced v2, the clip transcripts, and a reviewer typing what should change" width="100%">
+<img src="docs/images/review_demo.webp" alt="Walkthrough of the web app at gate 3: reel v2 of the sample plays, then the review notes and cut list, the revision note that produced v2, the clip transcripts, and a reviewer typing what should change" width="100%">
 
 <sub>Gate 3 on the sample reel: watch the cut, read the edit notes and what each dialogue take actually said, then approve or write what should change.</sub>
 
@@ -158,8 +187,8 @@ The Instagram caption adds about $0.02 at the final cut.
 - **LLM decides, code renders.** Claude writes a JSON edit decision list; code checks it
   (shot order, trims never cut into a spoken line, captions word for word) and builds the
   FFmpeg command. No model-written shell commands.
-- **Humans approve, agents never do.** Each gate needs `reel approve` or a click on the
-  review page. One `state.json` per story records stage, approvals, per-shot status and
+- **Humans approve, agents never do.** Each gate needs `reel approve` or a click in the
+  web app. One `state.json` per story records stage, approvals, per-shot status and
   every cent spent.
 - **Never pay twice.** Every paid call is cached by a hash of its model, prompt, reference
   images and settings, and checked against a per-story budget first.
@@ -185,7 +214,7 @@ src/reelfoundry/
 ├── edit.py          edit decision list checks
 ├── cli.py           the `reel` command
 ├── watch.py         brief watcher
-└── review_app.py    Streamlit review page
+└── review_app.py    the web app (Streamlit)
 config/pipeline.yaml models, prices, budget, reel settings
 studio/              the stage folders, with the fictional sample story
 ```
@@ -197,7 +226,7 @@ git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 ## Development
 
 ```bash
-uv run pytest -q                                   # 197 tests, no paid API calls
+uv run pytest -q                                   # 198 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 

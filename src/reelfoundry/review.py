@@ -1,4 +1,4 @@
-"""What the review page shows for a story: plain data, no Streamlit (so it is testable).
+"""What the web app shows for a story: plain data, no Streamlit (so it is testable).
 
 The page itself is `review_app.py`; its buttons call the same Orchestrator methods as the
 CLI (`run`, `approve`, `plan_rejection` + `reject`, `reopen`), so every gate rule holds:
@@ -303,7 +303,7 @@ def character_md(c: CharacterRow) -> str:
             "",
         ]
     lines.append(
-        "<!-- Written by the review page. Once the sheet is approved, sheet.png is saved "
+        "<!-- Written by the web app. Once the sheet is approved, sheet.png is saved "
         "here and reused in every story. -->"
     )
     return "\n".join(lines) + "\n"

@@ -1,4 +1,4 @@
-"""Phase 8: review page data (plain functions) and the Streamlit page itself."""
+"""Phase 8: web app data (plain functions) and the Streamlit page itself."""
 
 from pathlib import Path
 
@@ -49,7 +49,7 @@ def test_page_runs_approves_and_reopens(page, studio):
     at = page()
     assert not at.exception
     assert at.title[0].value == STORY
-    at.checkbox(key="dry").check()
+    assert at.checkbox(key="dry").value  # ticked by default: a first click is free
     _button(at, "run").click()
     at.run()
     assert studio.load(STORY).stage == Stage.STORYBOARD_READY
