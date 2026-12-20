@@ -116,11 +116,39 @@ class CostEntry(BaseModel):
     usd: float
 
 
+RedoLevel = Literal["edit", "clip", "keyframe", "storyboard"]
+REDO_ORDER: dict[str, int] = {"edit": 0, "clip": 1, "keyframe": 2, "storyboard": 3}
+
+
+class ShotRedo(BaseModel):
+    shot_id: str = Field(description='e.g. "shot_03"')
+    level: RedoLevel = Field(
+        description="smallest redo that fixes it: edit (trim/caption/music), clip (new video "
+        "from the same keyframe), keyframe (new picture, then new video), storyboard "
+        "(the shot's story, lines or characters must change)"
+    )
+    note: str = Field(description="the part of the reviewer's notes that applies to this shot")
+
+
+class ReviewPlan(BaseModel):
+    """Gate-3 notes mapped to the smallest redo per shot (Claude's output)."""
+
+    shots: list[ShotRedo] = Field(
+        default_factory=list, description="only shots that need a new keyframe, clip or story"
+    )
+    edit_note: str = Field("", description="notes for the editor: pacing, trims, music, captions")
+    summary: str = Field("", description="one sentence: what will be redone and why")
+
+
 class Revision(BaseModel):
     at: datetime = Field(default_factory=now)
     notes: str
-    shots: list[str]
+    shots: list[str]  # shots that get a new keyframe and/or clip
     version: int
+    levels: dict[str, str] = {}  # shot id -> clip | keyframe | storyboard
+    shot_notes: dict[str, str] = {}  # shot id -> the part of the notes for that shot
+    source: str = "regex"  # claude | regex (fallback)
+    est_cost_usd: float = 0.0
 
 
 class StoryState(BaseModel):

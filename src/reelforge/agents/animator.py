@@ -18,7 +18,7 @@ import re
 import shutil
 from pathlib import Path
 
-from reelforge.agents.art_director import SHEET_SECTIONS, slugify, style_text
+from reelforge.agents.art_director import SHEET_SECTIONS, revision_notes, slugify, style_text
 from reelforge.agents.base import StepContext
 from reelforge.budget import check_budget
 from reelforge.models import Shot, SpokenLine, Storyboard
@@ -72,7 +72,9 @@ def voiced_lines(shot: Shot, mode: str) -> list[SpokenLine]:
     return list(shot.lines)
 
 
-def video_prompt(shot: Shot, mode: str, sheet_names: list[str], style: str, soften: int = 0):
+def video_prompt(
+    shot: Shot, mode: str, sheet_names: list[str], style: str, soften: int = 0, notes: str = ""
+):
     lines = [
         f"Animate this as one continuous {shot.duration_sec}-second vertical 9:16 shot. No cuts.",
         "The first image is the opening frame: start exactly from it and keep its characters, "
@@ -113,6 +115,8 @@ def video_prompt(shot: Shot, mode: str, sheet_names: list[str], style: str, soft
     if shot.ambience:
         lines.append(f"Ambience: {shot.ambience}.")
     lines.append(NO_MUSIC)
+    if notes:  # gate-3 redo: also changes the cache key, so the redo is a new clip
+        lines += ["", f"Fix from the review of the previous take (must be addressed): {notes}"]
     if style:
         lines += ["", "Style guide:", style]
     if SOFTEN[min(soften, len(SOFTEN) - 1)]:
@@ -233,9 +237,10 @@ class Animator:
         provider = self._provider(ctx)
         params = {"aspect": ASPECT, "duration": shot.duration_sec, "res": resolution, "take": t}
         dest = ctx.paths.clips / "variants" / f"{shot.id}_t{t}.mp4"
+        notes = revision_notes(ctx.state, shot.id)
         attempts = []
         for soften in retry_schedule(vc):
-            prompt = video_prompt(shot, mode, names, style, soften=soften)
+            prompt = video_prompt(shot, mode, names, style, soften=soften, notes=notes)
             key = content_hash(provider.model, prompt, [keyframe, *refs], params)
             attempts.append((soften, prompt, key))
         for soften, _, key in attempts:  # a softened take that worked before is free

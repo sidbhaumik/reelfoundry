@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from reelforge.config import Config
-from reelforge.models import StoryState
+from reelforge.models import ReviewPlan, StoryState
 from reelforge.studio import StoryPaths
 
 
@@ -43,6 +43,11 @@ class Editor(Protocol):
         """Render paths.review/reel_v{version}.mp4 from clips + storyboard."""
 
 
+class Reviewer(Protocol):
+    def plan(self, ctx: StepContext, notes: str) -> tuple[ReviewPlan, str, list[str]]:
+        """Map gate-3 notes to the smallest redo per shot: (plan, source, log)."""
+
+
 @dataclass
 class AgentSet:
     story_director: StoryDirector
@@ -50,3 +55,4 @@ class AgentSet:
     shot_artist: ShotArtist
     animator: Animator
     editor: Editor
+    reviewer: Reviewer | None = None  # None: 'shot N' in the notes (dry runs)

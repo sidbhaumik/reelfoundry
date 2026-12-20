@@ -2,17 +2,31 @@
 
 from __future__ import annotations
 
-import re
 import shutil
+from dataclasses import dataclass, field
+from datetime import datetime
 
 from reelforge.agents.base import AgentSet, StepContext
+from reelforge.agents.reviewer import estimate_cost, plan_md, regex_plan
 from reelforge.config import Config
-from reelforge.models import GATES, Revision, Stage, Storyboard, StoryState, now
+from reelforge.models import GATES, ReviewPlan, Revision, Stage, Storyboard, StoryState, now
 from reelforge.studio import Studio
 
 
 class PipelineError(RuntimeError):
     pass
+
+
+@dataclass
+class RejectPlan:
+    """What a gate-3 rejection will redo, shown to the user before anything is spent."""
+
+    notes: str
+    plan: ReviewPlan
+    source: str  # claude | regex
+    est_cost_usd: float
+    log: list[str] = field(default_factory=list)
+    started: datetime = field(default_factory=now)  # the review call's cost counts from here
 
 
 class Orchestrator:
@@ -64,7 +78,39 @@ class Orchestrator:
             return self.run(story)
         return state
 
-    def reject(self, story: str, notes: str) -> StoryState:
+    def reopen(self, story: str) -> StoryState:
+        """FINAL → back to gate 3 (only ever run by the user). The gate-3 approval is
+        cleared, so the story must be approved again; reels, clips and costs are kept."""
+        state = self.studio.load(story)
+        if state.stage != Stage.FINAL:
+            raise PipelineError(f"{story} is at {state.stage}, not FINAL: nothing to reopen")
+        reel = self.studio.paths(story).review / f"reel_v{state.reel_version}.mp4"
+        if not reel.exists():
+            raise PipelineError(f"{story}: {reel} is missing, so there is nothing to review")
+        state.approvals.pop("gate3_final_cut", None)
+        state.stage = Stage.IN_REVIEW
+        state.log(f"reopened: reel_v{state.reel_version} back at gate 3")
+        self.studio.save(state)
+        return state
+
+    def plan_rejection(self, story: str, notes: str) -> RejectPlan:
+        """Gate 3: map the notes to the smallest redo per shot (Claude, or 'shot N' in a dry
+        run) and estimate the cost. Changes nothing but the cost log."""
+        started = now()
+        state = self.studio.load(story)
+        if state.stage != Stage.IN_REVIEW:
+            raise PipelineError(f"{story} is at {state.stage}, not waiting at gate 3")
+        sb = self._storyboard(state)
+        ids = [s.id for s in sb.shots]
+        if self.agents.reviewer is None:
+            plan, source, log = regex_plan(notes, ids), "regex", []
+        else:
+            plan, source, log = self.agents.reviewer.plan(self._ctx(state), notes)
+            self.studio.save(state)  # the review call's cost is spent either way
+        est = estimate_cost(plan, sb, self.config)
+        return RejectPlan(notes, plan, source, est, log, started)
+
+    def reject(self, story: str, notes: str, plan: RejectPlan | None = None) -> StoryState:
         state = self.studio.load(story)
         if state.stage not in GATES:
             raise PipelineError(f"{story} is at {state.stage}, nothing to reject")
@@ -76,16 +122,60 @@ class Orchestrator:
             (self.studio.paths(story).characters / "feedback.md").write_text(notes + "\n")
             state.stage = Stage.STORYBOARD_APPROVED
         else:
-            shots = self._shots_from_notes(state, notes)
-            state.revisions.append(
-                Revision(notes=notes, shots=shots, version=state.reel_version + 1)
-            )
-            for sid in shots:
-                state.shots[sid] = "PENDING"
-            state.stage = Stage.CHARACTERS_APPROVED if shots else Stage.CLIPS_READY
+            if plan is None:
+                plan = self.plan_rejection(story, notes)
+                state = self.studio.load(story)  # reload: planning logged its cost
+            self._apply(state, plan)
         state.log(f"rejected {gate}: {notes}")
         self.studio.save(state)
         return self.run(story)
+
+    def _apply(self, state: StoryState, rp: RejectPlan) -> None:
+        """Send each shot back only as far as its redo needs:
+        storyboard → gate 1 (cached pictures and clips are reused where nothing changed);
+        keyframe → new picture + clip; clip → new clip; nothing named → re-edit only."""
+        version = state.reel_version + 1
+        levels = {r.shot_id: r.level for r in rp.plan.shots}
+        state.revisions.append(
+            Revision(
+                at=rp.started,
+                notes=rp.notes,
+                shots=list(levels),
+                version=version,
+                levels=levels,
+                shot_notes={r.shot_id: r.note for r in rp.plan.shots},
+                source=rp.source,
+                est_cost_usd=rp.est_cost_usd,
+            )
+        )
+        paths = self.studio.paths(state.story)
+        paths.review.mkdir(parents=True, exist_ok=True)
+        (paths.review / f"revision_v{version}.md").write_text(
+            plan_md(version, rp.notes, rp.plan, rp.source, rp.est_cost_usd, rp.log)
+        )
+        story_notes = [f"{r.shot_id}: {r.note}" for r in rp.plan.shots if r.level == "storyboard"]
+        if story_notes:
+            (paths.storyboard / "feedback.md").write_text(
+                f"Notes on reel v{state.reel_version}:\n{rp.notes}\n\n"
+                + "Storyboard changes needed:\n- "
+                + "\n- ".join(story_notes)
+                + "\n\nKeep every other shot exactly as it is.\n"
+            )
+            state.stage = Stage.DRAFT
+            state.log(f"revision v{version}: storyboard change, back to gate 1")
+            return
+        for sid, level in levels.items():
+            state.shots[sid] = "PENDING" if level == "keyframe" else "IMAGE_DONE"
+        if "keyframe" in levels.values():
+            state.stage = Stage.CHARACTERS_APPROVED
+        elif levels:
+            state.stage = Stage.SHOTS_READY
+        else:
+            state.stage = Stage.CLIPS_READY
+        state.log(
+            f"revision v{version}: "
+            + (", ".join(f"{s} {lv}" for s, lv in levels.items()) or "re-edit only")
+        )
 
     # ---------- internals ----------
 
@@ -145,11 +235,6 @@ class Orchestrator:
             case _:
                 return
 
-    def _shots_from_notes(self, state: StoryState, notes: str) -> list[str]:
-        """Phase 1: regex 'shot 3' / 'shot_03'. Phase 7 replaces this with Claude."""
-        ids = {f"shot_{int(n):02d}" for n in re.findall(r"shot[\s_#-]*(\d+)", notes, re.I)}
-        return sorted(i for i in ids if i in state.shots)
-
     def _promote_characters(self, state: StoryState) -> None:
         paths = self.studio.paths(state.story)
         if not paths.characters.exists():
@@ -162,13 +247,69 @@ class Orchestrator:
     def _finalize(self, state: StoryState) -> None:
         paths = self.studio.paths(state.story)
         paths.final.mkdir(parents=True, exist_ok=True)
-        reel = paths.review / f"reel_v{state.reel_version}.mp4"
-        shutil.copy2(reel, paths.final / f"{state.story}.mp4")
+        v = state.reel_version
+        shutil.copy2(paths.review / f"reel_v{v}.mp4", paths.final / f"{state.story}.mp4")
         shutil.copy2(paths.storyboard / "storyboard.md", paths.final / "storyboard.md")
-        (paths.final / "summary.md").write_text(
-            f"# {state.story} — final cut\n\n"
-            f"- Version approved: v{state.reel_version}\n"
-            f"- Revisions: {len(state.revisions)}\n"
-            f"- Total cost: ${state.cost_usd:.2f}\n"
-            f"- Dry run: {state.dry_run}\n"
+        edl = paths.review / f"edl_v{v}.json"
+        if edl.exists():
+            shutil.copy2(edl, paths.final / "edl.json")
+        (paths.final / "summary.md").write_text(summary_md(state))
+
+
+def _started(state: StoryState) -> datetime | None:
+    """When the story's first step ran (first history entry), if known."""
+    for entry in state.history:
+        try:
+            return datetime.fromisoformat(entry.split(" ", 1)[0])
+        except ValueError:
+            continue
+    return None
+
+
+def _duration(seconds: float) -> str:
+    d, rest = divmod(int(seconds), 86400)
+    h, rest = divmod(rest, 3600)
+    m = rest // 60
+    return " ".join(f"{n}{u}" for n, u in ((d, "d"), (h, "h"), (m, "m")) if n) or "under 1m"
+
+
+def summary_md(state: StoryState) -> str:
+    """Final-cut summary: versions with their notes, cost by agent and per version, time."""
+    v = state.reel_version
+    end = now()
+    start = _started(state)
+    lines = [
+        f"# {state.story}: final cut",
+        "",
+        f"- Approved version: v{v} ({len(state.revisions)} revision"
+        f"{'' if len(state.revisions) == 1 else 's'})",
+        f"- Total cost: ${state.cost_usd:.2f}",
+        f"- Time from first run to approval: {_duration((end - start).total_seconds())}"
+        if start
+        else "- Time from first run to approval: unknown",
+        f"- Dry run: {state.dry_run}",
+        "",
+        "## Versions",
+        "",
+    ]
+    # cost per version: entries logged before each revision's notes belong to the version
+    # before it; the first version also carries the storyboard, sheets, keyframes, clips
+    cuts = [r.at for r in state.revisions] + [end]
+    spent, prev = [], None
+    for c in cuts:
+        spent.append(
+            sum(e.usd for e in state.cost_log if (prev is None or e.at >= prev) and e.at < c)
         )
+        prev = c
+    lines.append(f"- v1: first cut, ${spent[0]:.2f}")
+    for i, r in enumerate(state.revisions):
+        redo = ", ".join(f"{s} {r.levels.get(s, 'keyframe')}" for s in r.shots) or "re-edit"
+        lines.append(f"- v{r.version}: {redo}, ${spent[i + 1]:.2f}. Notes: {r.notes}")
+    by_agent: dict[str, float] = {}
+    for e in state.cost_log:
+        by_agent[e.agent] = by_agent.get(e.agent, 0.0) + e.usd
+    lines += ["", "## Cost by agent", ""]
+    lines += [f"- {a}: ${u:.2f}" for a, u in sorted(by_agent.items(), key=lambda x: -x[1])] or [
+        "- none (dry run)"
+    ]
+    return "\n".join(lines) + "\n"

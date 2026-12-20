@@ -38,8 +38,8 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelforge/budget.py` — budget guard (call before every paid request)
 - `src/reelforge/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
   Animator, Editor) · `agents/fake.py` — dry-run agents. Real agents go in new modules
-  (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`) and are wired in
-  `cli.real_agents()`
+  (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`, `reviewer.py` for
+  gate-3 notes) and are wired in `cli.real_agents()`
 - `src/reelforge/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelforge/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
@@ -80,6 +80,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run ruff check . --fix && uv run ruff format .`
 - `uv run reel run bulldog-vs-cat --dry-run`
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
+- `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
 
 ## Working style
 - Before coding a phase, propose a plan in 3–6 bullets and wait for approval.

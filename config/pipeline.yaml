@@ -19,6 +19,7 @@ budget:
 models:
   story_director: claude-sonnet-5-5
   editor: claude-sonnet-5-5
+  reviewer: claude-sonnet-5-5          # maps gate-3 notes to the smallest redo per shot
   keyframe_judge: claude-sonnet-5-5    # looks at keyframe versions and picks the best
   # Image model is config-only: swap in a newer Nano Banana model ID here, no code change.
   image: gemini-nano-banana-3          # Nano Banana 3 (newest per Gemini API docs, 2026-12)
@@ -77,6 +78,10 @@ editor:
   max_turns: 4
   max_crossfade_sec: 0.3
   min_clip_sec: 1.0            # the shortest piece of a clip the edit may keep
+
+reviewer:
+  est_cost_usd: 0.05           # budget-guard estimate per Claude call (actual cost is logged)
+  max_turns: 4
 
 captions:
   enabled: true                # one burned-in caption per spoken line

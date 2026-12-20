@@ -147,10 +147,11 @@ class ArtDirector:
 
 
 def revision_notes(state: StoryState, shot_id: str) -> str:
-    """Notes from the latest gate-3 rejection that named this shot ('' if none)."""
+    """Notes from the latest gate-3 rejection that named this shot ('' if none): the part
+    that applies to this shot when the reviewer split them, else the whole notes."""
     for rev in reversed(state.revisions):
         if shot_id in rev.shots:
-            return rev.notes
+            return rev.shot_notes.get(shot_id) or rev.notes
     return ""
 
 

@@ -65,6 +65,7 @@ def real_agents() -> AgentSet:
     from reelforge.agents.animator import Animator
     from reelforge.agents.art_director import ArtDirector, KeyframeArtist
     from reelforge.agents.editor import Editor
+    from reelforge.agents.reviewer import Reviewer
     from reelforge.agents.story_director import StoryDirector
 
     return AgentSet(
@@ -73,6 +74,7 @@ def real_agents() -> AgentSet:
         shot_artist=KeyframeArtist(),
         animator=Animator(),
         editor=Editor(),
+        reviewer=Reviewer(),
     )
 
 
@@ -136,14 +138,62 @@ def approve(
 def reject(
     story: str,
     notes: Annotated[str, typer.Option("--notes", "-n")],
+    yes: Annotated[
+        bool, typer.Option("--yes", "-y", help="At gate 3, redo without asking first")
+    ] = False,
     studio: StudioOpt = Path("studio"),
     config: ConfigOpt = Path("config/pipeline.yaml"),
 ) -> None:
-    """Reject at the current gate with notes; affected work is redone."""
+    """Reject at the current gate with notes; affected work is redone.
+
+    At gate 3 the notes are first mapped to the smallest redo per shot (edit, clip,
+    keyframe or storyboard); you see that plan and its cost before anything is made.
+    """
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    state = s.load(name)
+    try:
+        orch = _orch(studio, config, state.dry_run)
+        plan = None
+        if state.stage == Stage.IN_REVIEW:
+            plan = orch.plan_rejection(name, notes)
+            _show_plan(plan)
+            if not yes and not typer.confirm("Proceed?", default=True):
+                typer.echo("Nothing changed: the reel is still waiting at gate 3.")
+                raise typer.Exit()
+        _report(orch.reject(name, notes, plan))
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+
+
+def _show_plan(rp) -> None:
+    who = "Claude" if rp.source == "claude" else "shot numbers in the notes"
+    typer.echo(f"Redo plan ({who}){': ' + rp.plan.summary if rp.plan.summary else ''}")
+    for r in rp.plan.shots:
+        typer.echo(f"  {r.shot_id}: new {r.level} — {r.note}")
+    if not rp.plan.shots:
+        typer.echo("  no shots: re-edit only")
+    if rp.plan.edit_note:
+        typer.echo(f"  editor: {rp.plan.edit_note}")
+    for line in rp.log:
+        typer.echo(f"  ({line})")
+    if any(r.level == "storyboard" for r in rp.plan.shots):
+        typer.echo(
+            "  The storyboard goes back to gate 1 for your approval. Shots that come back "
+            "unchanged reuse their cached pictures and clips; changed shots are paid again."
+        )
+    typer.echo(f"  Estimated cost: up to ${rp.est_cost_usd:.2f} (cached work is free)")
+
+
+@app.command()
+def reopen(
+    story: str, studio: StudioOpt = Path("studio"), config: ConfigOpt = Path("config/pipeline.yaml")
+) -> None:
+    """Send a FINAL story back to gate 3 so you can reject it with notes (or approve again)."""
     s = Studio(studio)
     name = s.resolve_story(story)
     try:
-        _report(_orch(studio, config, s.load(name).dry_run).reject(name, notes))
+        _report(_orch(studio, config, s.load(name).dry_run).reopen(name))
     except AGENT_ERRORS as e:
         raise typer.BadParameter(str(e)) from e
 
