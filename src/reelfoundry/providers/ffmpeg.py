@@ -80,6 +80,20 @@ def probe_duration(path: Path) -> float | None:
         return None
 
 
+def audio_duration(path: Path) -> float | None:
+    """Seconds of the first audio stream, or None if the file has no readable audio."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    out = capture([ffprobe, "-v", "error", "-select_streams", "a:0",
+                   "-show_entries", "stream=codec_type:format=duration",
+                   "-of", "default=nw=1", str(path)])  # fmt: skip
+    if "codec_type=audio" not in out:
+        return None
+    m = re.search(r"^duration=([0-9.]+)", out, re.M)
+    return round(float(m.group(1)), 3) if m else None
+
+
 def measure_loudness(path: Path) -> float | None:
     """Integrated loudness (LUFS) of a rendered file, or None."""
     try:

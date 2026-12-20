@@ -82,7 +82,8 @@ git clone https://github.com/sidbhaumik/reelfoundry.git && cd reelfoundry
 uv sync
 ```
 
-Then pick how you want to work. Both routes use the same stories, gates and costs, so you
+Run `uv run reel check` to see what's ready: FFmpeg, your API keys (only whether they
+are set), music tracks and the budget. Then pick how you want to work. Both routes use the same stories, gates and costs, so you
 can switch at any time.
 
 ### Option A: the web app (no terminal after this)
@@ -118,8 +119,13 @@ a story as soon as you save its `brief.md`.
 
 ### Real runs
 
-Put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` (see `.env.example`), then untick
-**Dry run** in the app or leave out `--dry-run`. Models, prices and the per-story budget
+Put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` (see `.env.example`), check them
+with `reel check` or the web app's **Setup** panel, then untick **Dry run** in the app or
+leave out `--dry-run`. While it runs you see each step as it happens, such as `Clip 3 of 6
+(shot_03), take 2 · $1.41 spent`, in the terminal or the app.
+
+For a music bed, put tracks you own or have a licence for in `assets/music/`, or add them
+from the web app. The Editor picks one; without any, reels have no music. Models, prices and the per-story budget
 live in `config/pipeline.yaml`. Before you approve gates 1 and 2 you see what the next
 step will cost, and nothing is spent on a gate-3 redo until you confirm its plan.
 
@@ -136,6 +142,7 @@ step will cost, and nothing is spent on a gate-3 redo until you confirm its plan
 | `reel post <story> --notes "…"` | Rewrite a final story's Instagram caption and cover |
 | `reel clip <story> <shot>` | Make one clip now, to check voice and cost |
 | `reel watch` | Saving a brief.md starts its story (it stops at gate 1) |
+| `reel check` | Is this machine ready? FFmpeg, API keys (set or not), music, budget |
 | `reel app` | Open the web app (`uv run --extra ui reel app`); `reel review` still works |
 | `reel status` | Where every story is, and what it has cost |
 
@@ -146,12 +153,18 @@ step will cost, and nothing is spent on a gate-3 redo until you confirm its plan
 `uv run --extra ui reel app` opens a local page that covers a story from brief to post,
 with the same gates and costs as the commands. Approving is always your own click.
 
+- **Setup:** a sidebar panel that checks FFmpeg, your API keys (never shown), music and
+  the budget. Without a key, real runs are greyed out with the reason; dry runs still work.
+- **While it works:** a status box lists each step as it happens, with what is spent so
+  far.
 - **New story:** the brief as a form, with reference photos for new characters. Photos
   are cleaned of location and camera details before they're saved or sent.
 - **Gates 1 and 2:** the storyboard, or each new character sheet beside the photos it
   was drawn from, and what approving will cost.
 - **Gate 3:** the reel with its contact sheet, edit notes and clip transcripts. Reject
-  first shows Claude's redo plan and its cost; nothing is spent until you confirm.
+  first shows Claude's redo plan and its cost; nothing is spent until you confirm. **Add
+  music** uploads a track you own or have a licence for and sets up an edit-only redo
+  with it.
 - **Final cut:** the Instagram caption ready to copy, the cover, downloads, and a box to
   rewrite the post.
 
@@ -211,6 +224,8 @@ src/reelfoundry/
 ├── providers/       Gemini image and video, FFmpeg, captions, content-hash cache
 ├── orchestrator.py  stages, gates and redo routing
 ├── costs.py         cost forecast and redo estimates, from the prices in config
+├── setup.py         readiness checks for `reel check` and the web app
+├── music.py         adding licensed tracks to the music library
 ├── edit.py          edit decision list checks
 ├── cli.py           the `reel` command
 ├── watch.py         brief watcher
@@ -226,7 +241,7 @@ git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 ## Development
 
 ```bash
-uv run pytest -q                                   # 198 tests, no paid API calls
+uv run pytest -q                                   # 216 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 

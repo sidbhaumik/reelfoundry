@@ -41,7 +41,9 @@ NEXT_STEP = {
 
 
 def _orch(studio: Path, config: Path, dry_run: bool):
-    return build_orchestrator(studio, config, dry_run)
+    orch = build_orchestrator(studio, config, dry_run)
+    orch.on_progress = lambda line: typer.echo(f"  · {line}")  # live progress in the terminal
+    return orch
 
 
 def _report(state) -> None:
@@ -310,7 +312,7 @@ def web_app(
         "--server.headless", "true",  # no first-run e-mail prompt; we open the browser
         "--client.toolbarMode", "minimal",  # no Deploy button: this page is local only
         "--browser.gatherUsageStats", "false",
-        "--server.maxUploadSize", "10",  # MB; matches review.REF_MAX_BYTES for photos
+        "--server.maxUploadSize", "25",  # MB, for music; photo boxes set their own 10 MB
         "--", "--studio", str(studio.resolve()), "--config", str(config.resolve()),
     ]  # fmt: skip
     url = f"http://localhost:{port}"
@@ -329,6 +331,23 @@ def review(
 ) -> None:
     """Old name for `reel app`, kept so existing scripts keep working."""
     web_app(studio, config, port, browser)
+
+
+@app.command()
+def check(config: ConfigOpt = Path("config/pipeline.yaml")) -> None:
+    """Check this machine is ready: API keys (set or not, never shown), FFmpeg, music, budget."""
+    from reelfoundry.config import load_config
+    from reelfoundry.setup import blockers, report
+
+    cfg = load_config(config)
+    typer.echo(report(cfg))
+    if blockers(cfg, dry_run=True):
+        typer.echo("Not ready: install FFmpeg first (dry runs need it too).")
+        raise typer.Exit(1)
+    if blockers(cfg, dry_run=False):
+        typer.echo("Ready for dry runs. Real runs need the missing keys above.")
+    else:
+        typer.echo("Ready for dry runs and real runs.")
 
 
 @app.command()

@@ -387,3 +387,14 @@ def test_cli_clip_refuses_dry_run(ctx, studio):
     args = ["--studio", str(studio.root), "--config", str(ROOT / "config" / "pipeline.yaml")]
     r = CliRunner().invoke(app, ["clip", STORY, "shot_01", *args])
     assert r.exit_code != 0 and "dry run" in r.output
+
+
+def test_progress_counts_clips_and_takes(ctx):
+    silent, spoken = _silent(ctx), _with_lines(ctx)
+    lines = []
+    ctx.say = lines.append
+    Animator(FakeVideoProvider(), FakeTranscriber()).run(ctx, [silent.id, spoken.id])
+    assert lines[0] == f"Clip 1 of 2 ({silent.id})"
+    assert f"Clip 2 of 2 ({spoken.id}), take 1 of 2" in lines
+    assert f"Clip 2 of 2 ({spoken.id}), take 2 of 2" in lines
+    assert lines[-1] == f"Checking what each take of {spoken.id} says"

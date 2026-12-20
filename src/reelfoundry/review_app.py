@@ -18,6 +18,8 @@ from dotenv import load_dotenv
 from reelfoundry.app import AGENT_ERRORS, build_orchestrator
 from reelfoundry.config import load_config
 from reelfoundry.models import Stage
+from reelfoundry.music import MAX_MB as MUSIC_MAX_MB
+from reelfoundry.music import redo_note, save_track
 from reelfoundry.review import (
     REF_TYPES,
     BriefForm,
@@ -31,6 +33,7 @@ from reelfoundry.review import (
     saved_refs,
     story_rows,
 )
+from reelfoundry.setup import MUSIC_EXTS, blockers, checks, music_tracks
 from reelfoundry.studio import Studio
 
 load_dotenv()  # API keys for real runs (never shown)
@@ -51,16 +54,59 @@ st.set_page_config(page_title="ReelFoundry", layout="wide")
 
 
 def act(label: str, fn, *args):
-    """Run an orchestrator action with a spinner; show agent errors instead of a traceback."""
+    """Run an orchestrator action, listing each step live (what it makes, what is spent so
+    far); show agent errors instead of a traceback."""
+    box = st.status(f"{label}…", expanded=True)
+
+    def progress(line: str) -> None:
+        box.write(line)
+        box.update(label=f"{label}: {line}")
+
+    owner = getattr(fn, "__self__", None)  # the Orchestrator the action belongs to
+    if owner is not None and hasattr(owner, "on_progress"):
+        owner.on_progress = progress
     try:
-        with st.spinner(f"{label}…"):
-            state = fn(*args)
+        state = fn(*args)
     except AGENT_ERRORS as e:
+        box.update(label=f"{label}: stopped", state="error")
         st.session_state["flash"] = ("error", str(e))
     else:
+        box.update(label=f"{label}: done", state="complete")
         st.session_state["flash"] = ("ok", f"{state.story}: now {state.stage.value}")
     st.session_state.pop("plan", None)
     st.rerun()
+
+
+def blocked(dry: bool) -> str:
+    """Why an action that may run agents can't start yet ('' if it can)."""
+    missing = blockers(CFG, dry_run=dry)
+    if not missing:
+        return ""
+    names = ", ".join(c.name for c in missing)
+    return f"Not ready: {names} missing (see Setup in the sidebar)." + (
+        "" if dry else " A dry run works without keys."
+    )
+
+
+def music_upload(where, key: str) -> Path | None:
+    """Upload box + licence box + Add button. Returns the saved track, if one was added."""
+    n = st.session_state.get("music_added", 0)  # a new key empties the box after each add
+    up = where.file_uploader(
+        "Add a music track",
+        type=sorted(e.lstrip(".") for e in MUSIC_EXTS),
+        key=f"{key}_file{n}",
+        max_upload_size=MUSIC_MAX_MB,
+    )
+    ok = where.checkbox("I own this track or have a licence to use it", key=f"{key}_licence{n}")
+    if where.button("Add to the music library", key=f"{key}_add", disabled=up is None):
+        track, problems = save_track(CFG, up.name, up.getvalue(), ok)
+        if problems:
+            where.error("\n".join(f"- {p}" for p in problems))
+            return None
+        st.session_state["flash"] = ("ok", f"Added {track.name} to the music library")
+        st.session_state["music_added"] = n + 1
+        return track
+    return None
 
 
 def orch(dry_run: bool):
@@ -70,7 +116,8 @@ def orch(dry_run: bool):
 # ---------- the brief form ----------
 
 CHAR_ROWS = 4
-MAX_REFS = int((load_config(CONFIG).raw.get("images", {}) or {}).get("max_character_refs", 4))
+CFG = load_config(CONFIG)
+MAX_REFS = int((CFG.raw.get("images", {}) or {}).get("max_character_refs", 4))
 
 
 def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) -> None:
@@ -151,6 +198,7 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
                     type=REF_TYPES,
                     accept_multiple_files=True,
                     key=f"{k}c{i}_refs",
+                    max_upload_size=10,  # review.REF_MAX_BYTES
                 )
         length = st.slider(
             "Reel length (seconds)",
@@ -215,6 +263,9 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
         return
     st.session_state["select"] = name
     st.session_state["mode"] = None
+    if run and (why := blocked(dry)):
+        st.session_state["flash"] = ("error", f"{name}: brief saved, but not run. {why}")
+        st.rerun()
     if run:
         act("Running", orch(dry).run, name, dry)
     st.session_state["flash"] = ("ok", f"{name}: brief saved")
@@ -228,6 +279,16 @@ st.sidebar.title("ReelFoundry")
 st.sidebar.caption(f"Studio: {STUDIO.resolve().name}")
 if st.sidebar.button("New story", key="new_story", width="stretch"):
     st.session_state["mode"] = "new"
+SETUP = checks(CFG)
+with st.sidebar.expander(
+    "Setup" + ("" if all(c.ok for c in SETUP) else " · needs a look"),
+    expanded=any(c.level == "missing" for c in SETUP),
+):
+    for c in SETUP:
+        st.caption(f"{c.mark} **{c.name}**: {c.detail}")
+    st.caption("Keys go in .env next to config/; the page only checks whether they are set.")
+    if music_upload(st, "setup_music"):
+        st.rerun()
 if sel := st.session_state.pop("select", None):
     st.session_state["story"] = next((r.label for r in rows if r.name == sel), None)
 labels = {r.label: r.name for r in rows}
@@ -306,14 +367,20 @@ if view.kind == "not_started":
     st.caption(
         "Untick for a real run: it writes the storyboard (about $0.02–0.25) and stops at gate 1."
     )
-    if st.button("Run", type="primary", key="run"):
+    why = blocked(dry)
+    if why:
+        st.warning(why)
+    if st.button("Run", type="primary", key="run", disabled=bool(why)):
         act("Running", orch(dry).run, story, dry)
     with st.expander("Edit the brief"):
         brief_form(form_from_brief(studio, story), story, dry=False, ask_dry=True)
 
 elif view.kind in ("needs_input", "stopped"):
     use_dry = view.dry_run and view.stage != Stage.DRAFT
-    if st.button("Run", type="primary", key="run"):
+    why = blocked(use_dry)
+    if why:
+        st.warning(why)
+    if st.button("Run", type="primary", key="run", disabled=bool(why)):
         act("Running", orch(use_dry).run, story, use_dry)
     if view.kind == "needs_input":
         with st.expander("Edit the brief", expanded=True):
@@ -326,19 +393,35 @@ elif view.kind in ("storyboard", "characters"):
         a.markdown(fc.summary())
         for line in fc.details()[1:]:
             (a.warning if line.startswith("Over budget") else a.caption)(line)
-    if a.button("Approve", type="primary", key="approve"):
+    why = blocked(view.dry_run)
+    if why:
+        a.warning(why)
+    if a.button("Approve", type="primary", key="approve", disabled=bool(why)):
         act("Approving and continuing", orch(view.dry_run).approve, story)
     notes = b.text_area("Notes for a redo", key="notes")
-    if b.button("Reject with notes", key="reject", disabled=not (notes or "").strip()):
+    if b.button("Reject with notes", key="reject", disabled=bool(why) or not (notes or "").strip()):
         act("Redoing", orch(view.dry_run).reject, story, notes)
 
 elif view.kind == "reel":
     a, b = st.columns(2)
+    why = blocked(view.dry_run)
+    if why:
+        a.warning(why)
     a.caption("Approving also writes the Instagram caption and cover (about $0.02).")
-    if a.button("Approve the final cut", type="primary", key="approve"):
+    if a.button("Approve the final cut", type="primary", key="approve", disabled=bool(why)):
         act("Finalising", orch(view.dry_run).approve, story)
+    with a.expander("Add music" + ("" if music_tracks(CFG) else " · this reel has none")):
+        st.caption(
+            "Upload a track you own or may use. It joins the music library and the notes "
+            "box gets a re-edit note: plan it, then confirm (an edit-only redo)."
+        )
+        if track := music_upload(st, "gate3_music"):
+            st.session_state["pending_notes"] = redo_note(track)
+            st.rerun()
+    if pending := st.session_state.pop("pending_notes", None):
+        st.session_state["notes"] = pending
     notes = b.text_area("What should change?", key="notes")
-    if b.button("Plan the redo", key="plan_btn", disabled=not (notes or "").strip()):
+    if b.button("Plan the redo", key="plan_btn", disabled=bool(why) or not (notes or "").strip()):
         try:
             with st.spinner("Asking the reviewer…"):
                 st.session_state["plan"] = orch(view.dry_run).plan_rejection(story, notes)
@@ -371,7 +454,14 @@ elif view.kind == "final":
     post_notes = b.text_input(
         "Rewrite the post", key="post_notes", placeholder="shorter, more playful…"
     )
-    if b.button("Rewrite (about $0.02)", key="post_btn", disabled=not (post_notes or "").strip()):
+    why = blocked(view.dry_run)
+    if why:
+        b.warning(why)
+    if b.button(
+        "Rewrite (about $0.02)",
+        key="post_btn",
+        disabled=bool(why) or not (post_notes or "").strip(),
+    ):
         act("Rewriting the post", orch(view.dry_run).post, story, post_notes)
 
 with st.expander("History"):

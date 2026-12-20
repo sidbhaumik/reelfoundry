@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -35,6 +36,7 @@ class Orchestrator:
         self.studio = studio
         self.config = config
         self.agents = agents
+        self.on_progress: Callable[[str], None] | None = None  # set by the CLI and web app
 
     # ---------- public API ----------
 
@@ -96,6 +98,7 @@ class Orchestrator:
         if self.agents.social is None:
             raise PipelineError("no social writer configured")
         try:
+            self._say(state, "Rewriting the Instagram post")
             for line in self.agents.social.run(self._ctx(state), notes):
                 state.log(f"post: {line}")
         finally:
@@ -204,7 +207,19 @@ class Orchestrator:
     # ---------- internals ----------
 
     def _ctx(self, state: StoryState) -> StepContext:
-        return StepContext(self.studio.paths(state.story), state, self.config)
+        return StepContext(
+            self.studio.paths(state.story), state, self.config, lambda m: self._say(state, m)
+        )
+
+    def _say(self, state: StoryState, message: str) -> None:
+        """One progress line with the money spent so far. Never lets a display error stop
+        the run."""
+        if self.on_progress is None:
+            return
+        try:
+            self.on_progress(f"{message}  ·  ${state.cost_usd:.2f} spent")
+        except Exception:  # noqa: BLE001  a closed browser tab must not stop a paid run
+            self.on_progress = None
 
     def _storyboard(self, state: StoryState) -> Storyboard:
         return Storyboard.model_validate_json(self.studio.paths(state.story).shots_json.read_text())
@@ -217,6 +232,7 @@ class Orchestrator:
         a = self.agents
         match state.stage:
             case Stage.DRAFT | Stage.NEEDS_INPUT:
+                ctx.say("Writing the storyboard")
                 if a.story_director.run(ctx):
                     sb = self._storyboard(state)
                     state.shots = {s.id: "PENDING" for s in sb.shots}
@@ -228,6 +244,7 @@ class Orchestrator:
                     state.stage = Stage.NEEDS_INPUT
                     state.log("brief incomplete — wrote questions.md")
             case Stage.STORYBOARD_APPROVED:
+                ctx.say("Character sheets")
                 if a.character_artist.run(ctx):
                     state.stage = Stage.CHARACTERS_READY
                     state.log("new character sheets — waiting for gate 2")
@@ -237,6 +254,7 @@ class Orchestrator:
                     state.log("all characters in library — gate 2 skipped")
             case Stage.CHARACTERS_APPROVED:
                 todo = self._pending(state, "PENDING")
+                ctx.say(f"Keyframes for {len(todo)} shot{'s' if len(todo) != 1 else ''}")
                 a.shot_artist.run(ctx, todo)
                 for sid in todo:
                     state.shots[sid] = "IMAGE_DONE"
@@ -244,6 +262,7 @@ class Orchestrator:
                 state.log(f"keyframes: {', '.join(todo) or 'none'}")
             case Stage.SHOTS_READY:
                 todo = self._pending(state, "IMAGE_DONE")
+                ctx.say(f"Clips for {len(todo)} shot{'s' if len(todo) != 1 else ''}")
                 a.animator.run(ctx, todo)
                 for sid in todo:
                     if state.shots[sid] != "FAILED":  # FAILED = Ken Burns fallback clip
@@ -252,6 +271,7 @@ class Orchestrator:
                 state.log(f"clips: {', '.join(todo) or 'none'}")
             case Stage.CLIPS_READY:
                 version = state.reel_version + 1
+                ctx.say(f"Editing reel v{version}")
                 a.editor.run(ctx, version)
                 state.reel_version = version
                 state.stage = Stage.IN_REVIEW
@@ -280,6 +300,7 @@ class Orchestrator:
         (paths.final / "summary.md").write_text(summary_md(state))
         if self.agents.social is not None:
             try:  # the approval stands whatever happens here
+                self._say(state, "Writing the Instagram post")
                 for line in self.agents.social.run(self._ctx(state)):
                     state.log(f"post: {line}")
             except Exception as e:  # noqa: BLE001  never fail an approval over a caption

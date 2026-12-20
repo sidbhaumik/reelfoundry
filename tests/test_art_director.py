@@ -218,3 +218,14 @@ def test_non_png_response_is_converted():
     buf = io.BytesIO()
     Image.new("RGB", (4, 4)).save(buf, "JPEG")
     assert _as_png(buf.getvalue()).startswith(b"\x89PNG")
+
+
+def test_progress_names_each_sheet_and_cached_ones_are_free(ctx):
+    lines = []
+    ctx.say = lines.append
+    ArtDirector(FakeImageProvider()).run(ctx)
+    assert lines == ["Sheet 1 of 2: Brutus", "Sheet 2 of 2: Pickles"]
+    lines.clear()
+    shutil.rmtree(ctx.paths.characters)
+    ArtDirector(FakeImageProvider()).run(ctx)
+    assert lines == ["Sheet 1 of 2: Brutus (cached, free)", "Sheet 2 of 2: Pickles (cached, free)"]

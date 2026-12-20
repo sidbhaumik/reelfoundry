@@ -37,16 +37,18 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelfoundry/models.py` — Stage, Brief, Shot, SpokenLine, Storyboard, StoryState (pydantic)
 - `src/reelfoundry/brief.py` — parses brief.md · `planning.py` — shot durations + storyboard rules
 - `src/reelfoundry/studio.py` — folder layout + state persistence (`studio/_state/<story>.json`)
+- `src/reelfoundry/setup.py` — readiness checks (`reel check`, the web app's Setup panel); keys
+  are checked for being set, never shown · `music.py` — licensed track uploads to `assets/music/`
 - `src/reelfoundry/budget.py` — budget guard (call before every paid request) · `costs.py` — cost
   forecast at gates 1–2 and gate-3 redo estimates, from the prices in config
 - `src/reelfoundry/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
-  Animator, Editor) · `agents/fake.py` — dry-run agents. Real agents go in new modules
+  Animator, Editor); agents call `ctx.say("…")` before each paid item for live progress · `agents/fake.py` — dry-run agents. Real agents go in new modules
   (`story_director.py`, `art_director.py`, `animator.py`, `editor.py`, `reviewer.py` for
   gate-3 notes, `social.py` for the Instagram post at the final cut) and are wired in `cli.real_agents()`
 - `src/reelfoundry/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelfoundry/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
-- `src/reelfoundry/cli.py` — `reel run`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `app`
+- `src/reelfoundry/cli.py` — `reel run`, `check`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `app`
 - `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and web app
 - `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — the web app (Streamlit)
   (`uv run --extra ui reel app`; `reel review` is an old alias), including the new-story brief form and reference-photo uploads
@@ -85,6 +87,7 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run pytest -q`
 - `uv run ruff check . --fix && uv run ruff format .`
 - `uv run reel run bulldog-vs-cat --dry-run`
+- `uv run reel check` — FFmpeg, API keys (set or not), music, budget
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
 - `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
 - `uv run reel post <story> --notes "..."` — rewrite a FINAL story's Instagram post (manual posting only)

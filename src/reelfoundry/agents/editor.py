@@ -176,6 +176,7 @@ class Editor:
         log: list[str] = []
         for attempt in range(2):  # first try + one repair
             check_budget(ctx.state, est, cfg)
+            ctx.say("Claude writes the edit list" + (" (repair)" if attempt else ""))
             try:
                 res = llm(SYSTEM, prompt, schema, model, max_turns)
             except StoryDirectorError as e:
@@ -251,6 +252,7 @@ class Editor:
                 fade_out=float(mc.get("fade_out_sec", 1.5)),
             )
         out = p.review / f"reel_v{edl.version}.mp4"
+        ctx.say("Rendering with FFmpeg")
         cmd = ffmpeg.render_cmd(
             ffmpeg.ffmpeg_bin(),
             segs,

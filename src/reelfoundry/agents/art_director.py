@@ -111,10 +111,9 @@ class ArtDirector:
         cache = FileCache(p.root / "_cache" / "images")
 
         new = False
-        for name in names:
+        todo = [n for n in names if not (p.library / slugify(n) / "sheet.png").exists()]
+        for i, name in enumerate(todo, 1):
             slug = slugify(name)
-            if (p.library / slug / "sheet.png").exists():
-                continue
             info = load_character(p.library, name)
             if not info.found or not info.look:
                 raise ArtDirectorError(
@@ -132,9 +131,11 @@ class ArtDirector:
             key = content_hash(provider.model, prompt, refs, params)
 
             if cache.get(key):
+                ctx.say(f"Sheet {i} of {len(todo)}: {name} (cached, free)")
                 ctx.state.log(f"sheet {name}: cache hit, no cost")
             else:
                 check_budget(ctx.state, cost, cfg)
+                ctx.say(f"Sheet {i} of {len(todo)}: {name}")
                 data = provider.generate(prompt, refs, aspect, size)
                 cache.put(key, data)
                 ctx.state.add_cost("art_director", f"sheet {name} ({provider.model} {size})", cost)
@@ -230,7 +231,8 @@ class KeyframeArtist:
         report_file = p.shots / "keyframes.json"
         report = json.loads(report_file.read_text()) if report_file.exists() else {}
 
-        for sid in sorted(shot_ids, key=order.index):
+        todo = sorted(shot_ids, key=order.index)
+        for i, sid in enumerate(todo, 1):
             shot = by_id[sid]
             sheets = self._sheets(ctx, shot)
             if len(sheets) > max_refs:
@@ -268,9 +270,12 @@ class KeyframeArtist:
 
             versions = []
             for v, key in enumerate(keys, 1):
+                where = f"Keyframe {i} of {len(todo)} ({sid})" + (f", version {v}" if n > 1 else "")
                 if images.get(key):
+                    ctx.say(f"{where} (cached, free)")
                     ctx.state.log(f"{sid} v{v}: cache hit, no cost")
                 else:
+                    ctx.say(where)
                     data = provider.generate(prompt, refs, aspect, size)
                     images.put(key, data)
                     ctx.state.add_cost(
@@ -278,6 +283,8 @@ class KeyframeArtist:
                     )
                 versions.append(images.copy_to(key, p.shots / "variants" / f"{sid}_v{v}.png"))
 
+            if use_judge:
+                ctx.say(f"Claude picks the best version of {sid}")
             entry = self._pick(ctx, shot, sheets, versions, keys, verdicts, use_judge, judge_model)
             images.copy_to(keys[entry["pick"] - 1], out)
             report[sid] = entry

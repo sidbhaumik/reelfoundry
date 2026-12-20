@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -10,11 +11,16 @@ from reelfoundry.models import ReviewPlan, StoryState
 from reelfoundry.studio import StoryPaths
 
 
+def _quiet(_: str) -> None:
+    pass
+
+
 @dataclass
 class StepContext:
     paths: StoryPaths
     state: StoryState
     config: Config
+    say: Callable[[str], None] = _quiet  # progress for the person watching: "Clip 3 of 6 …"
 
 
 class StoryDirector(Protocol):

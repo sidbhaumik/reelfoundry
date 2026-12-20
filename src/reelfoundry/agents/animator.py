@@ -167,7 +167,8 @@ class Animator:
         report_file = p.clips / "clips.json"
         report = json.loads(report_file.read_text()) if report_file.exists() else {}
         order = [s.id for s in sb.shots]
-        for sid in shot_ids:
+        for i, sid in enumerate(shot_ids, 1):
+            self._where = f"Clip {i} of {len(shot_ids)} ({sid})"
             report[sid] = self._shot(ctx, by_id[sid])
             report_file.parent.mkdir(parents=True, exist_ok=True)  # after every paid shot, so a
             report_file.write_text(json.dumps(report, indent=2) + "\n")  # stopped run still
@@ -205,6 +206,9 @@ class Animator:
         entry: dict = {"takes": [], "mode": mode}
 
         for t in range(1, takes + 1):
+            self._take_label = getattr(self, "_where", f"Clip ({shot.id})") + (
+                f", take {t} of {takes}" if takes > 1 else ""
+            )
             take = self._take(
                 ctx, shot, t, mode, names, refs, keyframe, style, cost, resolution, clips
             )
@@ -245,6 +249,7 @@ class Animator:
             attempts.append((soften, prompt, key))
         for soften, _, key in attempts:  # a softened take that worked before is free
             if clips.get(key):
+                ctx.say(f"{self._take_label} (cached, free)")
                 ctx.state.log(f"{shot.id} take {t}: cache hit, no cost")
                 meta = clips.root / f"{key}.json"
                 iid = (
@@ -256,6 +261,7 @@ class Animator:
         for attempt, (soften, prompt, key) in enumerate(attempts):
             meta = clips.root / f"{key}.json"
             check_budget(ctx.state, cost, ctx.config)
+            ctx.say(self._take_label + (" (retry, softened prompt)" if attempt else ""))
             try:
                 res = provider.generate(
                     prompt, keyframe, refs, ASPECT, shot.duration_sec, resolution
@@ -282,6 +288,7 @@ class Animator:
         est = float(vc.get("transcribe_est_cost_usd", 0.002))
         expected = " ".join(ln.text for ln in spoken)
         cache = FileCache(ctx.paths.root / "_cache" / "transcripts", suffix=".txt")
+        ctx.say(f"Checking what each take of {shot.id} says")
         try:
             tr = self._transcriber(ctx)
             for tk in good:
