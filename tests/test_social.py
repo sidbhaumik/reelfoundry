@@ -204,4 +204,4 @@ def test_page_final_view_shows_the_post(final_ctx, page):
     assert any(b.key == "post_btn" for b in at.button)
     at.text_input(key="post_notes").input("more playful").run()
     _button(at, "post_btn").click().run()
-    assert not at.exception and any("FINAL" in s.value for s in at.success)
+    assert not at.exception and any("final cut approved" in s.value for s in at.success)

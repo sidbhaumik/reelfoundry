@@ -71,6 +71,34 @@ def storyboard_markdown(
     return "\n".join(out)
 
 
+def shot_blocks(sb: Storyboard) -> str:
+    """The shots one block each: reads well in a narrow page, where the table squeezes."""
+    out: list[str] = []
+    for s in sb.shots:
+        out += [f"#### {s.id} · {s.duration_sec}s · {', '.join(s.characters) or 'no one'}", ""]
+        out.append(s.action)
+        out.append(f"\n_Camera:_ {s.camera}")
+        if s.lines or s.caption:
+            out.append("\n" + _script(s).replace("<br>", "  \n"))
+        if (sound := _sound(s)) != "—":
+            out.append(f"\n_Sound:_ {sound}")
+        out.append("")
+    return "\n".join(out)
+
+
+def with_shot_blocks(md: str, sb: Storyboard) -> str:
+    """storyboard.md with its shots table swapped for shot_blocks; the rest unchanged."""
+    lines = md.split("\n")
+    try:
+        start = lines.index("## Shots")
+    except ValueError:
+        return md
+    end = start + 1
+    while end < len(lines) and (not lines[end].strip() or lines[end].startswith("|")):
+        end += 1
+    return "\n".join(lines[: start + 1] + ["", shot_blocks(sb)] + lines[end:])
+
+
 def brief_questions_markdown(problems: list[str]) -> str:
     return (
         "# Please complete the brief\n\nMissing or invalid:\n"

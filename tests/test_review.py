@@ -53,7 +53,8 @@ def test_page_runs_approves_and_reopens(page, studio):
     _button(at, "run").click()
     at.run()
     assert studio.load(STORY).stage == Stage.STORYBOARD_READY
-    assert any("STORYBOARD_READY" in s.value for s in at.success)
+    assert any("storyboard ready for your approval (gate 1)" in s.value for s in at.success)
+    assert at.metric[0].value == "Gate 1"  # short enough to fit the box
 
     _button(at, "approve").click().run()  # gate 1 → gate 2
     _button(at, "approve").click().run()  # gate 2 → gate 3

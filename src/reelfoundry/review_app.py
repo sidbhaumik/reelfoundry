@@ -33,6 +33,8 @@ from reelfoundry.review import (
     library_characters,
     save_brief,
     saved_refs,
+    stage_short,
+    stage_words,
     story_rows,
 )
 from reelfoundry.setup import MUSIC_EXTS, blockers, checks
@@ -74,7 +76,8 @@ def act(label: str, fn, *args):
         st.session_state["flash"] = ("error", str(e))
     else:
         box.update(label=f"{label}: done", state="complete")
-        st.session_state["flash"] = ("ok", f"{state.story}: now {state.stage.value}")
+        st.session_state["flash"] = ("ok", f"{state.story}: {stage_words(state.stage)}")
+        st.session_state["select"] = state.story  # its sidebar label changed with the stage
     st.session_state.pop("plan", None)
     st.rerun()
 
@@ -128,9 +131,10 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
     new = story is None
     k = "f_" if new else "e_"  # separate keys: the new form never inherits an edit
     with st.form(f"{k}form"):
+        st.caption("Fields marked * are required; everything else can be left blank.")
         name = (
             st.text_input(
-                "Story name",
+                "Story name *",
                 key=f"{k}name",
                 placeholder="dog-meets-snow",
                 help="Folder name: lowercase letters, numbers and dashes",
@@ -138,8 +142,8 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
             if new
             else story
         )
-        title = st.text_input("Title", initial.title, key=f"{k}title")
-        st.markdown("**Characters**")
+        title = st.text_input("Title *", initial.title, key=f"{k}title")
+        st.markdown("**Characters \\***")
         lib = library_characters(studio)
         st.caption(
             (f"In your library: {', '.join(lib)}. For these the name is enough. " if lib else "")
@@ -211,19 +215,19 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
             help="15–45 is the sweet spot: shorter is easier to keep consistent",
         )
         genre = st.text_input(
-            "Genre",
+            "Genre *",
             initial.genre,
             key=f"{k}genre",
             placeholder="slapstick comedy, surreal fantasy, festive…",
         )
         goal = st.text_input(
-            "Goal",
+            "Goal *",
             initial.goal,
             key=f"{k}goal",
             placeholder="What should viewers feel or do? Laugh and share…",
         )
         story_idea = st.text_area(
-            "Story idea",
+            "Story idea *",
             initial.story,
             key=f"{k}story",
             placeholder="A few sentences, as rough as you like.",
@@ -448,7 +452,7 @@ view = gate_view(studio, story)
 st.title(story)
 st.subheader(view.heading)
 cols = st.columns(3)
-cols[0].metric("Stage", view.stage.value if view.stage else "not started")
+cols[0].metric("Stage", stage_short(view.stage), help=stage_words(view.stage))
 cols[1].metric("Reel version", f"v{view.version}")
 cols[2].metric("Spent", f"${view.cost_usd:.2f}")
 if view.dry_run:
@@ -538,7 +542,10 @@ elif view.kind == "reel":
     why = blocked(view.dry_run)
     if why:
         a.warning(why)
-    a.caption("Approving also writes the Instagram caption and cover (about $0.02).")
+    a.caption(
+        "Approving also writes the Instagram caption and cover"
+        + (" (free in a dry run)." if view.dry_run else " (about $0.02).")
+    )
     if a.button("Approve the final cut", type="primary", key="approve", disabled=bool(why)):
         act("Finalising", orch(view.dry_run).approve, story)
     with a.expander("Optional: add music"):
@@ -590,7 +597,7 @@ elif view.kind == "final":
     if why:
         b.warning(why)
     if b.button(
-        "Rewrite (about $0.02)",
+        "Rewrite (free in a dry run)" if view.dry_run else "Rewrite (about $0.02)",
         key="post_btn",
         disabled=bool(why) or not (post_notes or "").strip(),
     ):

@@ -15,11 +15,35 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from pydantic import ValidationError
 
+from reelfoundry.agents.render import with_shot_blocks
 from reelfoundry.brief import brief_fields, write_brief
-from reelfoundry.models import GATES, Brief, CharacterRef, Stage
+from reelfoundry.models import GATES, Brief, CharacterRef, Stage, Storyboard
 from reelfoundry.studio import Studio
 
 WAITING = set(GATES) | {Stage.NEEDS_INPUT}
+
+# What the page calls each stage: (short, for the Stage box; plain words, for everything else).
+# The CLI and state.json keep the Stage codes.
+STAGE_NAMES: dict[Stage, tuple[str, str]] = {
+    Stage.DRAFT: ("Draft", "brief saved, not run yet"),
+    Stage.NEEDS_INPUT: ("Needs input", "the brief needs more input"),
+    Stage.STORYBOARD_READY: ("Gate 1", "storyboard ready for your approval (gate 1)"),
+    Stage.STORYBOARD_APPROVED: ("Working", "storyboard approved"),
+    Stage.CHARACTERS_READY: ("Gate 2", "character sheets ready for your approval (gate 2)"),
+    Stage.CHARACTERS_APPROVED: ("Working", "character sheets approved"),
+    Stage.SHOTS_READY: ("Working", "keyframes made"),
+    Stage.CLIPS_READY: ("Working", "clips made"),
+    Stage.IN_REVIEW: ("Gate 3", "reel ready for your approval (gate 3)"),
+    Stage.FINAL: ("Final", "final cut approved"),
+}
+
+
+def stage_short(stage: Stage | None) -> str:
+    return STAGE_NAMES[stage][0] if stage else "Not started"
+
+
+def stage_words(stage: Stage | None) -> str:
+    return STAGE_NAMES[stage][1] if stage else "not started"
 
 
 @dataclass
@@ -38,9 +62,14 @@ class StoryRow:
     def label(self) -> str:
         if self.stage is None:
             return f"{self.name} · not started"
-        flag = " · waiting for you" if self.waiting else ""
+        if self.stage in GATES:
+            where = f"waiting at {stage_short(self.stage).lower()}"
+        elif self.stage == Stage.NEEDS_INPUT:
+            where = "needs your input"
+        else:
+            where = stage_words(self.stage)
         dry = " · dry run" if self.dry_run else ""
-        return f"{self.name} · {self.stage.value}{flag}{dry}"
+        return f"{self.name} · {where}{dry}"
 
 
 @dataclass
@@ -117,6 +146,12 @@ def gate_view(studio: Studio, story: str) -> GateView:
         )
     if stage == Stage.STORYBOARD_READY:
         add("Storyboard", p.storyboard / "storyboard.md")
+        if "Storyboard" in texts and (shots := p.storyboard / "shots.json").exists():
+            try:
+                sb = Storyboard.model_validate_json(shots.read_text())
+                texts["Storyboard"] = with_shot_blocks(texts["Storyboard"], sb)
+            except ValidationError:
+                pass  # the page shows storyboard.md as written
         return GateView(
             stage=stage, kind="storyboard", heading="Gate 1: storyboard", texts=texts, **base
         )
@@ -167,7 +202,7 @@ def gate_view(studio: Studio, story: str) -> GateView:
     return GateView(
         stage=stage,
         kind="stopped",
-        heading=f"Stopped at {stage.value}: Run continues from here",
+        heading=f"Stopped after: {stage_words(stage)}. Run continues from here",
         **base,
     )
 

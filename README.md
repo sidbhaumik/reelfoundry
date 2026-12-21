@@ -74,8 +74,23 @@ Every shot of the sample reel, with its start time and length in the edit:
 
 ## Quick start
 
-You need Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg. A dry run uses
-placeholder agents, so it needs no API keys and costs nothing.
+A dry run uses placeholder agents, so it needs no API keys and costs nothing. Setup is a
+few terminal commands, once; after that the web app does the rest.
+
+**1. Install the tools** (once per machine): [uv](https://docs.astral.sh/uv/), which also
+fetches Python 3.11+ if you don't have it, and FFmpeg.
+
+```bash
+brew install uv ffmpeg                                     # macOS (Homebrew)
+```
+
+```bash
+sudo apt install ffmpeg && curl -LsSf https://astral.sh/uv/install.sh | sh    # Ubuntu / Debian
+```
+
+It's built on macOS and tested on Linux; Windows isn't tested yet.
+
+**2. Get ReelFoundry:**
 
 ```bash
 git clone https://github.com/sidbhaumik/reelfoundry.git && cd reelfoundry
@@ -119,9 +134,26 @@ a story as soon as you save its `brief.md`.
 
 ### Real runs
 
-Put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` (see `.env.example`), check them
-with `reel check` or the web app's **Setup** panel, then untick **Dry run** in the app or
-leave out `--dry-run`. While it runs you see each step as it happens, such as `Clip 3 of 6
+Real runs are paid: a reel like the sample costs about $4, mostly the video clips, and
+each story stops at its budget ($15 by default). You need two API keys:
+
+- **Gemini** (pictures and clips): create a key in [Google AI Studio](https://aistudio.google.com/apikey),
+  then press **Set up billing** next to its project. The image and video models have no
+  free tier, so a key without billing is refused. Google asks for a prepayment, usually
+  at least $5.
+- **Claude** (storyboard, judging, editing, the post): create a key in the
+  [Claude Console](https://platform.claude.com/settings/keys) under Settings → API keys.
+  If Claude Code is signed in on this machine, the Claude steps can use that instead.
+
+Copy the example file and paste the keys into it (it stays on your machine and is never
+committed):
+
+```bash
+cp .env.example .env
+```
+
+Check them with `reel check` or the web app's **Setup** panel, which only shows whether
+each key is set, then untick **Dry run** in the app or leave out `--dry-run`. While it runs you see each step as it happens, such as `Clip 3 of 6
 (shot_03), take 2 · $1.41 spent`, in the terminal or the app.
 
 **Music is optional.** Every clip already comes with sound from Gemini: the characters'
@@ -256,7 +288,7 @@ git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 ## Development
 
 ```bash
-uv run pytest -q                                   # 235 tests, no paid API calls
+uv run pytest -q                                   # 244 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 
