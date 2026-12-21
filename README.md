@@ -147,6 +147,9 @@ step will cost, and nothing is spent on a gate-3 redo until you confirm its plan
 | `reel clip <story> <shot>` | Make one clip now, to check voice and cost |
 | `reel watch` | Saving a brief.md starts its story (it stops at gate 1) |
 | `reel check` | Is this machine ready? FFmpeg, API keys (set or not), music, budget |
+| `reel characters` | The character library: sheets, photos, and which stories use each |
+| `reel redraw <name> --notes "…"` | Redraw a character's sheet (shows the cost first); `reel keep`, `reel discard` or `reel undo-sheet` after |
+| `reel archive <story>` | Move a story out of the list, keeping every file; `reel restore <story>` brings it back |
 | `reel app` | Open the web app (`uv run --extra ui reel app`); `reel review` still works |
 | `reel status` | Where every story is, and what it has cost |
 
@@ -169,6 +172,12 @@ with the same gates and costs as the commands. Approving is always your own clic
   first shows Claude's redo plan and its cost; nothing is spent until you confirm. Optional
   **Add music** puts a track you own or have a licence for under the reel, as an
   edit-only redo.
+- **Characters:** every library character's sheet, photos and look, and the stories that
+  use them. **Redraw** makes a new sheet from your notes (about $0.05, or free as a dry
+  run) and shows it beside the old one; nothing changes until you press **Keep new**,
+  and the earlier sheet can be put back.
+- **Archive:** each story can be archived from the bottom of its page. Its files move to
+  `_archive/` and **Restore** in the sidebar brings it back.
 - **Final cut:** the Instagram caption ready to copy, the cover, downloads, and a box to
   rewrite the post.
 
@@ -229,6 +238,8 @@ src/reelfoundry/
 ├── orchestrator.py  stages, gates and redo routing
 ├── costs.py         cost forecast and redo estimates, from the prices in config
 ├── setup.py         readiness checks for `reel check` and the web app
+├── library.py       the character library: redraw, keep, discard, undo
+├── archive.py       archive and restore stories
 ├── music.py         adding licensed tracks to the music library
 ├── edit.py          edit decision list checks
 ├── cli.py           the `reel` command
@@ -245,7 +256,7 @@ git-ignored `my_studio/`: set `REEL_STUDIO=my_studio` in `.env`.
 ## Development
 
 ```bash
-uv run pytest -q                                   # 216 tests, no paid API calls
+uv run pytest -q                                   # 235 tests, no paid API calls
 uv run ruff check . --fix && uv run ruff format .
 ```
 

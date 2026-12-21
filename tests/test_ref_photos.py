@@ -133,8 +133,8 @@ def test_photos_need_a_name_and_a_character_without_a_sheet(studio):
     form = _form(CharacterRow("Brutus", "lead"), CharacterRow(""))
     problems = save_brief(studio, "dog-meets-snow", form, True, {0: [_up()], 1: [_up()]})
     assert problems == [
-        "Brutus already has an approved character sheet, so photos would not change it: "
-        "remove them",
+        "Brutus already has an approved character sheet, so photos here would not change it: "
+        "remove them, and add them on the Characters page to redraw it",
         "Photos in character row 2 need a character name",
     ]
 

@@ -9,8 +9,10 @@ from reelfoundry.agents.animator import AnimatorError
 from reelfoundry.agents.art_director import ArtDirectorError
 from reelfoundry.agents.editor import EditorError
 from reelfoundry.agents.story_director import StoryDirectorError
+from reelfoundry.archive import ArchiveError
 from reelfoundry.budget import BudgetExceeded
 from reelfoundry.config import load_config
+from reelfoundry.library import LibraryError
 from reelfoundry.orchestrator import Orchestrator, PipelineError
 from reelfoundry.providers.ffmpeg import FFmpegError
 from reelfoundry.providers.gemini_image import ImageGenError
@@ -28,6 +30,8 @@ AGENT_ERRORS = (
     VideoGenError,
     EditorError,
     FFmpegError,
+    LibraryError,
+    ArchiveError,
 )
 
 

@@ -333,6 +333,124 @@ def review(
     web_app(studio, config, port, browser)
 
 
+# ---------- the character library ----------
+
+CharOpt = Annotated[str, typer.Argument(help="Character name, e.g. Brutus")]
+
+
+@app.command()
+def characters(studio: StudioOpt = Path("studio")) -> None:
+    """List the character library: sheet, redraws waiting, photos, stories using each."""
+    from reelfoundry.library import cards
+
+    rows = cards(Studio(studio))
+    if not rows:
+        typer.echo("No characters yet: each story's gate 2 adds its new characters.")
+    for c in rows:
+        sheet = "sheet ✓" if c.sheet else "no sheet yet"
+        extra = (" · redraw waiting: `reel keep` or `reel discard`" if c.new else "") + (
+            " · earlier sheet kept (`reel undo-sheet`)" if c.previous else ""
+        )
+        typer.echo(f"{c.name}: {sheet}, {len(c.refs)} photo(s){extra}")
+        if c.stories:
+            used = ", ".join(f"{s} ({st.value if st else 'not started'})" for s, st in c.stories)
+            typer.echo(f"  used in: {used}")
+
+
+@app.command()
+def redraw(
+    name: CharOpt,
+    notes: Annotated[str, typer.Option("--notes", help="What should change")],
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Free placeholder")] = False,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Don't ask first")] = False,
+    studio: StudioOpt = Path("studio"),
+    config: ConfigOpt = Path("config/pipeline.yaml"),
+) -> None:
+    """Redraw a library character's sheet. The old one stays until you `reel keep`."""
+    from reelfoundry.config import load_config
+    from reelfoundry.library import card, redraw_cost
+    from reelfoundry.library import redraw as do_redraw
+
+    cfg, s = load_config(config), Studio(studio)
+    try:
+        c = card(s, name)
+        cost = 0.0 if dry_run else redraw_cost(cfg)
+        typer.echo(
+            f"Redraw {c.name}'s sheet: about ${cost:.2f}" + (" (dry run)" if dry_run else "")
+        )
+        if not (yes or dry_run) and not typer.confirm("Go ahead?", default=True):
+            typer.echo("Nothing changed.")
+            raise typer.Exit()
+        out = do_redraw(s, cfg, name, notes, dry_run=dry_run)
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(f"New sheet: {out}")
+    typer.echo(f"  next: look at it, then `reel keep {c.slug}` or `reel discard {c.slug}`")
+
+
+def _library_step(fn_name: str, name: str, studio: Path, done: str) -> None:
+    from reelfoundry import library
+
+    s = Studio(studio)
+    try:
+        getattr(library, fn_name)(s, name)
+        c = library.card(s, name)
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(f"{c.name}: {done}")
+    if fn_name != "discard":
+        typer.echo(f"  {library.after_change(c)}")
+
+
+@app.command()
+def keep(name: CharOpt, studio: StudioOpt = Path("studio")) -> None:
+    """Use the redrawn sheet from now on (the old one is kept for `reel undo-sheet`)."""
+    _library_step("keep", name, studio, "the redraw is now the sheet")
+
+
+@app.command()
+def discard(name: CharOpt, studio: StudioOpt = Path("studio")) -> None:
+    """Throw away a waiting redraw; the sheet stays as it was."""
+    _library_step("discard", name, studio, "redraw discarded, sheet unchanged")
+
+
+@app.command("undo-sheet")
+def undo_sheet(name: CharOpt, studio: StudioOpt = Path("studio")) -> None:
+    """Put a character's earlier sheet back (run it again to swap back)."""
+    _library_step("undo", name, studio, "the earlier sheet is back")
+
+
+# ---------- archive ----------
+
+
+@app.command("archive")
+def archive_story(story: str, studio: StudioOpt = Path("studio")) -> None:
+    """Move a story out of the way (into _archive/), keeping everything. Undo: `reel restore`."""
+    from reelfoundry.archive import archive
+
+    s = Studio(studio)
+    name = s.resolve_story(story)
+    try:
+        moved = archive(s, name)
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(
+        f"{name}: archived ({len(moved)} folders and files). `reel restore {name}` undoes it."
+    )
+
+
+@app.command()
+def restore(story: str, studio: StudioOpt = Path("studio")) -> None:
+    """Bring an archived story back where it was."""
+    from reelfoundry.archive import restore as do_restore
+
+    try:
+        do_restore(Studio(studio), story)
+    except AGENT_ERRORS as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(f"{story}: restored")
+
+
 @app.command()
 def check(config: ConfigOpt = Path("config/pipeline.yaml")) -> None:
     """Check this machine is ready: API keys (set or not, never shown), FFmpeg, music, budget."""
@@ -377,6 +495,12 @@ def status(
             )
         else:
             typer.echo(f"{name:30} {'NOT STARTED':20}")
+    from reelfoundry.archive import archived
+
+    if gone := archived(s):
+        typer.echo(
+            f"({len(gone)} archived: {', '.join(gone)}. `reel restore <story>` brings one back)"
+        )
 
 
 if __name__ == "__main__":

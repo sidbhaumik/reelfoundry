@@ -39,6 +39,9 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelfoundry/studio.py` — folder layout + state persistence (`studio/_state/<story>.json`)
 - `src/reelfoundry/setup.py` — readiness checks (`reel check`, the web app's Setup panel); keys
   are checked for being set, never shown · `music.py` — licensed track uploads to `assets/music/`
+- `src/reelfoundry/library.py` — the character library outside a story: redraw a sheet (to
+  `sheet_new.png`), keep / discard / undo (`sheet_prev.png`); redraw costs go to
+  `_state/_library.json` · `archive.py` — move a story to `_archive/<story>/` and back
 - `src/reelfoundry/budget.py` — budget guard (call before every paid request) · `costs.py` — cost
   forecast at gates 1–2 and gate-3 redo estimates, from the prices in config
 - `src/reelfoundry/agents/base.py` — agent protocols (StoryDirector, CharacterArtist, ShotArtist,
@@ -48,7 +51,8 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `src/reelfoundry/providers/` — thin clients: `gemini_image.py`, `video.py` (Omni behind a `VideoProvider` interface + a Gemini transcriber for picking dialogue takes), `ffmpeg.py`,
   `elevenlabs_tts.py` (optional; import lazily so the app runs without the package installed)
 - `src/reelfoundry/orchestrator.py` — reads/writes `state.json`, decides the next stage, enforces gates
-- `src/reelfoundry/cli.py` — `reel run`, `check`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `app`
+- `src/reelfoundry/cli.py` — `reel run`, `check`, `characters`, `redraw`, `keep`, `discard`,
+  `undo-sheet`, `archive`, `restore`, `status`, `approve`, `reject`, `reopen`, `post`, `clip`, `watch`, `app`
 - `src/reelfoundry/app.py` — agent wiring shared by the CLI, watcher and web app
 - `src/reelfoundry/watch.py` — brief watcher · `review.py` + `review_app.py` — the web app (Streamlit)
   (`uv run --extra ui reel app`; `reel review` is an old alias), including the new-story brief form and reference-photo uploads
@@ -88,6 +92,8 @@ studio/00_draft_storyboard/<story>/brief.md          ← user writes (template: 
 - `uv run ruff check . --fix && uv run ruff format .`
 - `uv run reel run bulldog-vs-cat --dry-run`
 - `uv run reel check` — FFmpeg, API keys (set or not), music, budget
+- `uv run reel characters` · `uv run reel redraw <name> --notes "..."` then `reel keep <name>`
+- `uv run reel archive <story>` · `uv run reel restore <story>`
 - `uv run reel status` · `uv run reel approve <story>` · `uv run reel reject <story> --notes "..."`
 - `uv run reel reopen <story>` — send a FINAL story back to gate 3 (approval cleared)
 - `uv run reel post <story> --notes "..."` — rewrite a FINAL story's Instagram post (manual posting only)

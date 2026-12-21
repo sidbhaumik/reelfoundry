@@ -15,7 +15,9 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
+from reelfoundry import library
 from reelfoundry.app import AGENT_ERRORS, build_orchestrator
+from reelfoundry.archive import archive, archived, restore
 from reelfoundry.config import load_config
 from reelfoundry.models import Stage
 from reelfoundry.music import MAX_MB as MUSIC_MAX_MB
@@ -272,6 +274,116 @@ def brief_form(initial: BriefForm, story: str | None, dry: bool, ask_dry: bool) 
     st.rerun()
 
 
+# ---------- the Characters view ----------
+
+
+def characters_view() -> None:
+    st.title("Characters")
+    if st.button("Back to stories", key="char_back"):
+        st.session_state["mode"] = None
+        st.rerun()
+    st.caption(
+        "Every character in the library and the sheet each story reuses. A redraw makes a "
+        "new sheet beside the old one; nothing changes until you press Keep new."
+    )
+    rows = library.cards(studio, MAX_REFS)
+    if not rows:
+        st.info("No characters yet: each story's gate 2 adds its new characters.")
+    for c in rows:
+        st.divider()
+        st.subheader(c.name)
+        used = ", ".join(f"{s} ({stg.value if stg else 'not started'})" for s, stg in c.stories)
+        st.caption(f"Used in: {used}" if used else "Not used in any story yet")
+        if c.new is not None:
+            old, new = st.columns(2)
+            old.image(str(c.sheet), caption="Current sheet")
+            new.image(str(c.new), caption="Redraw: not used until you keep it")
+            k, d = st.columns(2)
+            if k.button("Keep new", type="primary", key=f"keep_{c.slug}"):
+                library_step(library.keep, c)
+            if d.button("Discard", key=f"discard_{c.slug}"):
+                library_step(library.discard, c)
+        elif c.sheet is not None:
+            st.image(str(c.sheet), caption="Approved sheet")
+        else:
+            st.caption("No sheet yet: it is drawn at gate 2 of the first story that uses it.")
+        if c.refs:
+            st.image([str(r) for r in c.refs], width=80, caption=["photo"] * len(c.refs))
+        if c.previous is not None and c.new is None:
+            if st.button("Put the earlier sheet back", key=f"undo_{c.slug}"):
+                library_step(library.undo, c)
+        if c.sheet is not None:
+            change_character(c)
+
+
+def library_step(fn, c) -> None:
+    try:
+        fn(studio, c.slug)
+    except AGENT_ERRORS as e:
+        st.session_state["flash"] = ("error", str(e))
+    else:
+        done = {"keep": "kept the redraw", "discard": "discarded the redraw",
+                "undo": "put the earlier sheet back"}[fn.__name__]  # fmt: skip
+        after = "" if fn.__name__ == "discard" else " " + library.after_change(c)
+        st.session_state["flash"] = ("ok", f"{c.name}: {done}.{after}")
+    st.rerun()
+
+
+def change_character(c) -> None:
+    with st.expander(f"Change {c.name}"):
+        look = st.text_area("Look (what the sheet is drawn from)", c.look, key=f"look_{c.slug}")
+        if st.button("Save look", key=f"savelook_{c.slug}", disabled=look.strip() == c.look):
+            try:
+                library.set_look(studio, c.slug, look)
+            except AGENT_ERRORS as e:
+                st.error(str(e))
+            else:
+                st.session_state["flash"] = ("ok", f"{c.name}: look saved. Redraw to use it.")
+                st.rerun()
+        ups = st.file_uploader(
+            f"Reference photos (up to {MAX_REFS} in all)",
+            type=REF_TYPES,
+            accept_multiple_files=True,
+            key=f"photos_{c.slug}",
+            max_upload_size=10,
+        )
+        if st.button("Add photos", key=f"addphotos_{c.slug}", disabled=not ups):
+            problems = library.add_photos(
+                studio, c.slug, [Upload(f.name, f.getvalue()) for f in ups], MAX_REFS
+            )
+            if problems:
+                st.error("\n".join(f"- {p}" for p in problems))
+            else:
+                st.session_state["flash"] = ("ok", f"{c.name}: photos added. Redraw to use them.")
+                st.rerun()
+        notes = st.text_area("What should change in the redraw?", key=f"notes_{c.slug}")
+        dry = st.checkbox("Dry run (free placeholder)", False, key=f"dry_{c.slug}")
+        cost = 0.0 if dry else library.redraw_cost(CFG)
+        why = blocked(dry)
+        if why:
+            st.warning(why)
+        st.caption(
+            "Drawn from the current sheet, the look, the style guide and the photos. "
+            "If you keep it, stories that haven't drawn their keyframes yet use it."
+        )
+        if st.button(
+            f"Redraw (about ${cost:.2f})",
+            key=f"redraw_{c.slug}",
+            disabled=bool(why) or not notes.strip() or c.new is not None,
+        ):
+            try:
+                with st.spinner(f"Drawing {c.name}…"):
+                    library.redraw(studio, CFG, c.slug, notes, dry_run=dry)
+            except AGENT_ERRORS as e:
+                st.error(str(e))
+            else:
+                st.session_state["flash"] = (
+                    "ok",
+                    f"{c.name}: redraw ready. Keep it or discard it.",
+                )
+                st.rerun()
+
+
 # ---------- sidebar: stories ----------
 
 rows = story_rows(studio)
@@ -279,6 +391,8 @@ st.sidebar.title("ReelFoundry")
 st.sidebar.caption(f"Studio: {STUDIO.resolve().name}")
 if st.sidebar.button("New story", key="new_story", width="stretch"):
     st.session_state["mode"] = "new"
+if st.sidebar.button("Characters", key="characters", width="stretch"):
+    st.session_state["mode"] = "characters"
 SETUP = checks(CFG)
 with st.sidebar.expander(
     "Setup" + ("" if all(c.ok for c in SETUP) else " · needs a look"),
@@ -297,6 +411,23 @@ if rows:
     picked = st.sidebar.radio(
         "Stories", list(labels), key="story", on_change=lambda: st.session_state.update(mode=None)
     )
+if gone := archived(studio):
+    with st.sidebar.expander(f"Archived ({len(gone)})"):
+        for name in gone:
+            if st.button(f"Restore {name}", key=f"restore_{name}"):
+                try:
+                    restore(studio, name)
+                except AGENT_ERRORS as e:
+                    st.session_state["flash"] = ("error", str(e))
+                else:
+                    st.session_state["flash"] = ("ok", f"{name}: restored")
+                    st.session_state["select"] = name
+                st.rerun()
+if st.session_state.get("mode") == "characters":
+    if flash := st.session_state.pop("flash", None):
+        (st.success if flash[0] == "ok" else st.error)(flash[1])
+    characters_view()
+    st.stop()
 if not rows or st.session_state.get("mode") == "new":
     if flash := st.session_state.pop("flash", None):
         (st.success if flash[0] == "ok" else st.error)(flash[1])
@@ -467,3 +598,19 @@ elif view.kind == "final":
 
 with st.expander("History"):
     st.code("\n".join(view.history) or "(none)")
+
+with st.expander("Archive this story"):
+    st.caption(
+        f"Moves {story} out of the list into _archive/, keeping every file. Restore it from "
+        "Archived in the sidebar. Characters, caches and music stay where they are."
+    )
+    sure = st.checkbox(f"Yes, archive {story}", key="archive_sure")
+    if st.button("Archive", key="archive", disabled=not sure):
+        try:
+            archive(studio, story)
+        except AGENT_ERRORS as e:
+            st.error(str(e))
+        else:
+            st.session_state["flash"] = ("ok", f"{story}: archived")
+            st.session_state.pop("story", None)
+            st.rerun()

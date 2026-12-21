@@ -100,7 +100,11 @@ class Studio:
         d = self.root / "_state"
         if not d.exists():
             return []
-        return [StoryState.model_validate_json(f.read_text()) for f in sorted(d.glob("*.json"))]
+        return [
+            StoryState.model_validate_json(f.read_text())
+            for f in sorted(d.glob("*.json"))
+            if not f.stem.startswith("_")  # _library.json: library redraw costs, not a story
+        ]
 
     def drafts(self) -> list[str]:
         d = self.root / STAGE_DIRS["draft"]

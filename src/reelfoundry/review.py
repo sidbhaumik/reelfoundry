@@ -370,8 +370,8 @@ def check_photos(
             continue
         if has_sheet(studio, name):
             problems.append(
-                f"{name} already has an approved character sheet, so photos would not change "
-                "it: remove them"
+                f"{name} already has an approved character sheet, so photos here would not "
+                "change it: remove them, and add them on the Characters page to redraw it"
             )
             continue
         room = max_refs - len(saved_refs(studio, name))
