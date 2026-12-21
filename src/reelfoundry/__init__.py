@@ -1,3 +1,3 @@
 """ReelFoundry: story brief -> storyboard -> keyframes -> clips -> edited Instagram reel."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
