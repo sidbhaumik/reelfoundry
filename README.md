@@ -1,6 +1,9 @@
 <div align="center">
 
-# ReelFoundry
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.svg">
+  <img src="docs/images/header-light.svg" alt="ReelFoundry: idea, storyboard, characters, shots, edit, final cut, with your approval after the storyboard, characters and edit" width="100%">
+</picture>
 
 **A multi-agent pipeline that turns a rough story brief into a finished, voiced, captioned
 9:16 Instagram reel, with a human approving every step that matters.**

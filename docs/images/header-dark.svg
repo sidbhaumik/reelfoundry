@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 236" role="img" aria-labelledby="t">
+<title id="t">ReelFoundry: from idea to final cut</title>
+<style>
+text{font:600 18px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;text-anchor:middle;fill:#9aa4b2}
+.w path{fill:none;stroke-width:14;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:101}
+.d{animation:draw .7s ease-out both}
+.h{opacity:0;animation:draw .7s ease-out both,cool 1.9s ease-in both,reheat 12s linear infinite}
+.reel{transform-origin:405px 80px;animation:spin 6s linear infinite}
+.fill{transform-origin:70px 0;animation:rail 12s linear infinite}
+.dot{opacity:0;transform:translateX(700px);animation:move 12s linear infinite,blink 12s linear infinite}
+.ask{opacity:0;font-size:15px;fill:#ff7a45}
+@keyframes draw{0%{stroke-dashoffset:101;visibility:hidden}1%{visibility:visible}100%{stroke-dashoffset:0}}
+@keyframes cool{0%,37%{opacity:1}100%{opacity:0}}
+@keyframes reheat{0%,59%{opacity:0}62%{opacity:.95}71%,100%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes move{0%{transform:translateX(0px)}2%{transform:translateX(0px)}20%{transform:translateX(210px)}28%{transform:translateX(210px)}40%{transform:translateX(350px)}48%{transform:translateX(350px)}72%{transform:translateX(630px)}80%{transform:translateX(630px)}86%{transform:translateX(700px)}100%{transform:translateX(700px)}}
+@keyframes rail{0%{transform:scaleX(0.000)}2%{transform:scaleX(0.000)}20%{transform:scaleX(0.300)}28%{transform:scaleX(0.300)}40%{transform:scaleX(0.500)}48%{transform:scaleX(0.500)}72%{transform:scaleX(0.900)}80%{transform:scaleX(0.900)}86%{transform:scaleX(1.000)}100%{transform:scaleX(1.000)}}
+@keyframes blink{0%{opacity:0}2%,85%{opacity:1}87%,100%{opacity:0}}
+@keyframes fade{0%,96%{opacity:1}100%{opacity:0}}
+.all{animation:fade 12s linear infinite}
+@keyframes n0{0%,1.5%{opacity:0}3%,100%{opacity:1}}.n0{animation:n0 12s linear infinite}
+@keyframes n1{0%,13.5%{opacity:0}15%,100%{opacity:1}}.n1{animation:n1 12s linear infinite}
+@keyframes n2{0%,33.5%{opacity:0}35%,100%{opacity:1}}.n2{animation:n2 12s linear infinite}
+@keyframes n3{0%,53.5%{opacity:0}55%,100%{opacity:1}}.n3{animation:n3 12s linear infinite}
+@keyframes n4{0%,65.5%{opacity:0}67%,100%{opacity:1}}.n4{animation:n4 12s linear infinite}
+@keyframes n5{0%,85.5%{opacity:0}87%,100%{opacity:1}}.n5{animation:n5 12s linear infinite}
+@keyframes g0{0%,27%{opacity:0}28%,100%{opacity:1}}.g0{animation:g0 12s linear infinite}@keyframes a0{0%,19%{opacity:0}20%,28%{opacity:1}31%,100%{opacity:0}}.a0{animation:a0 12s linear infinite}
+@keyframes g1{0%,47%{opacity:0}48%,100%{opacity:1}}.g1{animation:g1 12s linear infinite}@keyframes a1{0%,39%{opacity:0}40%,48%{opacity:1}51%,100%{opacity:0}}.a1{animation:a1 12s linear infinite}
+@keyframes g2{0%,79%{opacity:0}80%,100%{opacity:1}}.g2{animation:g2 12s linear infinite}@keyframes a2{0%,71%{opacity:0}72%,80%{opacity:1}83%,100%{opacity:0}}.a2{animation:a2 12s linear infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<defs>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="125"><stop stop-color="#ffb057"/><stop offset=".5" stop-color="#ff7a45"/><stop offset="1" stop-color="#ec5a3f"/></linearGradient>
+<linearGradient id="p"><stop stop-color="#ec5a3f"/><stop offset="1" stop-color="#ffb057"/></linearGradient>
+<filter id="g" filterUnits="userSpaceOnUse" x="-30" y="0" width="840" height="236"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ff8a3d"/></filter>
+</defs>
+<g class="w">
+<path class="d" pathLength="100" transform="translate(102)" style="stroke:#f0f3f9;animation-delay:0.00s" d="M0,103V37H22a19,19 0 0 1 0,38H0M20,75L42,103"/>
+<path class="d" pathLength="100" transform="translate(163)" style="stroke:#f0f3f9;animation-delay:0.11s" d="M0,80H46A23,23 0 1 0 39.3,96.3"/>
+<path class="d" pathLength="100" transform="translate(229)" style="stroke:#f0f3f9;animation-delay:0.22s" d="M0,80H46A23,23 0 1 0 39.3,96.3"/>
+<path class="d" pathLength="100" transform="translate(297)" style="stroke:#f0f3f9;animation-delay:0.33s" d="M0,30V103"/>
+<path class="d" pathLength="100" transform="translate(328)" style="stroke:url(#m);animation-delay:0.44s" d="M40,37H0V103M0,70H33"/>
+<path class="d" pathLength="100" transform="translate(382)" style="stroke:url(#m);animation-delay:0.55s" d="M23,57a23,23 0 1 0 .01,0z"/>
+<path class="d" pathLength="100" transform="translate(450)" style="stroke:url(#m);animation-delay:0.66s" d="M0,57V82a21,21 0 0 0 42,0M42,57V103"/>
+<path class="d" pathLength="100" transform="translate(518)" style="stroke:url(#m);animation-delay:0.77s" d="M0,57V103M0,78a21,21 0 0 1 42,0V103"/>
+<path class="d" pathLength="100" transform="translate(582)" style="stroke:url(#m);animation-delay:0.88s" d="M46,80a23,23 0 1 0 -46,0a23,23 0 1 0 46,0M46,30V103"/>
+<path class="d" pathLength="100" transform="translate(654)" style="stroke:url(#m);animation-delay:0.99s" d="M0,57V103M0,80a22,22 0 0 1 24,-22"/>
+<path class="d" pathLength="100" transform="translate(693)" style="stroke:url(#m);animation-delay:1.10s" d="M0,57L23,104M44,57L16,125"/>
+</g>
+<g class="w">
+<path class="h" pathLength="100" transform="translate(102)" style="stroke:#ffe3a3;animation-delay:0.00s,0.00s,3.20s" filter="url(#g)" d="M0,103V37H22a19,19 0 0 1 0,38H0M20,75L42,103"/>
+<path class="h" pathLength="100" transform="translate(163)" style="stroke:#ffe3a3;animation-delay:0.11s,0.11s,3.27s" filter="url(#g)" d="M0,80H46A23,23 0 1 0 39.3,96.3"/>
+<path class="h" pathLength="100" transform="translate(229)" style="stroke:#ffe3a3;animation-delay:0.22s,0.22s,3.33s" filter="url(#g)" d="M0,80H46A23,23 0 1 0 39.3,96.3"/>
+<path class="h" pathLength="100" transform="translate(297)" style="stroke:#ffe3a3;animation-delay:0.33s,0.33s,3.40s" filter="url(#g)" d="M0,30V103"/>
+<path class="h" pathLength="100" transform="translate(328)" style="stroke:#ffe3a3;animation-delay:0.44s,0.44s,3.46s" filter="url(#g)" d="M40,37H0V103M0,70H33"/>
+<path class="h" pathLength="100" transform="translate(382)" style="stroke:#ffe3a3;animation-delay:0.55s,0.55s,3.53s" filter="url(#g)" d="M23,57a23,23 0 1 0 .01,0z"/>
+<path class="h" pathLength="100" transform="translate(450)" style="stroke:#ffe3a3;animation-delay:0.66s,0.66s,3.60s" filter="url(#g)" d="M0,57V82a21,21 0 0 0 42,0M42,57V103"/>
+<path class="h" pathLength="100" transform="translate(518)" style="stroke:#ffe3a3;animation-delay:0.77s,0.77s,3.66s" filter="url(#g)" d="M0,57V103M0,78a21,21 0 0 1 42,0V103"/>
+<path class="h" pathLength="100" transform="translate(582)" style="stroke:#ffe3a3;animation-delay:0.88s,0.88s,3.73s" filter="url(#g)" d="M46,80a23,23 0 1 0 -46,0a23,23 0 1 0 46,0M46,30V103"/>
+<path class="h" pathLength="100" transform="translate(654)" style="stroke:#ffe3a3;animation-delay:0.99s,0.99s,3.79s" filter="url(#g)" d="M0,57V103M0,80a22,22 0 0 1 24,-22"/>
+<path class="h" pathLength="100" transform="translate(693)" style="stroke:#ffe3a3;animation-delay:1.10s,1.10s,3.86s" filter="url(#g)" d="M0,57L23,104M44,57L16,125"/>
+</g>
+<g class="reel"><circle cx="405.0" cy="71.5" r="3" fill="#ff7a45"/><circle cx="412.4" cy="84.2" r="3" fill="#ff7a45"/><circle cx="397.6" cy="84.2" r="3" fill="#ff7a45"/></g>
+<rect x="70" y="178.5" width="700" height="3" rx="1.5" fill="#343b47"/>
+<g class="all"><rect class="fill" x="70" y="178.5" width="700" height="3" fill="url(#p)"/></g>
+<circle cx="70" cy="180" r="7" fill="#0d1117" stroke="#343b47" stroke-width="3"/><g class="all"><g class="n0"><circle cx="70" cy="180" r="7" fill="#ff7a45" stroke="#ff7a45" stroke-width="3"/></g></g><text x="70" y="224">Idea</text>
+<circle cx="210" cy="180" r="7" fill="#0d1117" stroke="#343b47" stroke-width="3"/><g class="all"><g class="n1"><circle cx="210" cy="180" r="7" fill="#ff7a45" stroke="#ff7a45" stroke-width="3"/></g></g><text x="210" y="224">Storyboard</text>
+<circle cx="350" cy="180" r="7" fill="#0d1117" stroke="#343b47" stroke-width="3"/><g class="all"><g class="n2"><circle cx="350" cy="180" r="7" fill="#ff7a45" stroke="#ff7a45" stroke-width="3"/></g></g><text x="350" y="224">Characters</text>
+<circle cx="490" cy="180" r="7" fill="#0d1117" stroke="#343b47" stroke-width="3"/><g class="all"><g class="n3"><circle cx="490" cy="180" r="7" fill="#ff7a45" stroke="#ff7a45" stroke-width="3"/></g></g><text x="490" y="224">Shots</text>
+<circle cx="630" cy="180" r="7" fill="#0d1117" stroke="#343b47" stroke-width="3"/><g class="all"><g class="n4"><circle cx="630" cy="180" r="7" fill="#ff7a45" stroke="#ff7a45" stroke-width="3"/></g></g><text x="630" y="224">Edit</text>
+<rect x="759" y="161" width="22" height="38" rx="5" fill="#0d1117" stroke="#343b47" stroke-width="3"/><path d="M766,173l11,7l-11,7z" fill="#343b47"/><g class="all"><g class="n5"><rect x="759" y="161" width="22" height="38" rx="5" fill="#ff7a45" stroke="#ff7a45" stroke-width="3"/><path d="M766,173l11,7l-11,7z" fill="#fff"/></g></g><text x="770" y="224">Final cut</text>
+<path d="M267,180l6.5,-11.3h13l6.5,11.3l-6.5,11.3h-13z" fill="#0d1117" stroke="#ff7a45" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M407,180l6.5,-11.3h13l6.5,11.3l-6.5,11.3h-13z" fill="#0d1117" stroke="#ff7a45" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M687,180l6.5,-11.3h13l6.5,11.3l-6.5,11.3h-13z" fill="#0d1117" stroke="#ff7a45" stroke-width="2.5" stroke-linejoin="round"/>
+<g class="dot"><circle cx="70" cy="180" r="6" fill="#ffe3a3" filter="url(#g)"/></g>
+<g class="all"><g class="g0"><path d="M267,180l6.5,-11.3h13l6.5,11.3l-6.5,11.3h-13z" fill="#2ea36f" stroke="#2ea36f" stroke-width="2.5" stroke-linejoin="round"/><path d="M275,180l3.6,4l6.6,-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g><text class="ask a0" x="280" y="160">you approve</text>
+<g class="all"><g class="g1"><path d="M407,180l6.5,-11.3h13l6.5,11.3l-6.5,11.3h-13z" fill="#2ea36f" stroke="#2ea36f" stroke-width="2.5" stroke-linejoin="round"/><path d="M415,180l3.6,4l6.6,-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g><text class="ask a1" x="420" y="160">you approve</text>
+<g class="all"><g class="g2"><path d="M687,180l6.5,-11.3h13l6.5,11.3l-6.5,11.3h-13z" fill="#2ea36f" stroke="#2ea36f" stroke-width="2.5" stroke-linejoin="round"/><path d="M695,180l3.6,4l6.6,-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g><text class="ask a2" x="700" y="160">you approve</text>
+</svg>
