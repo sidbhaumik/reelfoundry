@@ -237,10 +237,11 @@ The sample reel, from the cost log in its `state.json`:
 
 The first cut ran 22 seconds. One note at gate 3 ("trim shots 3 and 4, about 16-17s")
 became an edit-only redo: a 16.6-second cut for $0.04, with no new pictures or clips.
-The Animator line includes $1.12 of test clips made while tuning the dialogue prompts.
+Of the 10 clips generated, 6 are in the reel. The other 4 cost $1.12: $0.56 of test clips made
+while tuning a dialogue prompt, and $0.56 of second takes for the two dialogue shots.
 Every call is checked against the budget before it's made, and nothing is paid for twice.
 Before you approve gates 1 and 2 you see the forecast for the rest of the run: for the
-sample it was $3.35 at most, against $2.49 actually spent once the test clips are left out.
+sample it was $3.35 at most, against $3.05 actually spent once the test clips are left out.
 The Instagram caption adds about $0.02 at the final cut.
 
 ## Design decisions
